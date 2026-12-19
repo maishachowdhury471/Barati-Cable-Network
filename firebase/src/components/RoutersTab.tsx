@@ -20,9 +20,9 @@ export function RoutersTab({
     return sorted.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
-        c.wifiName.toLowerCase().includes(q) ||
-        c.routerBrand.toLowerCase().includes(q) ||
-        c.routerModel.toLowerCase().includes(q) ||
+        (c.wifi?.wifiName ?? "").toLowerCase().includes(q) ||
+        (c.wifi?.routerBrand ?? "").toLowerCase().includes(q) ||
+        (c.wifi?.routerModel ?? "").toLowerCase().includes(q) ||
         c.mobile.includes(q),
     );
   }, [views, search]);
@@ -58,22 +58,22 @@ export function RoutersTab({
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-bold text-lg leading-tight">
-                    {c.wifiName || "(WiFi নাম নেই)"}{" "}
+                    {c.wifi?.wifiName || "(WiFi নাম নেই)"}{" "}
                     <span className="text-sm font-normal text-[var(--dim)]">— {c.name}</span>
                   </span>
                   <span className="block text-sm text-[var(--dim)] mt-1 leading-relaxed">
-                    {[c.routerBrand, c.routerModel].filter(Boolean).join(" ") || "রাউটারের মডেল দেওয়া হয়নি"}
-                    {c.routerIp ? ` • IP: ${c.routerIp}` : ""}
-                    {c.pppoeUser ? ` • PPPoE: ${c.pppoeUser}` : ""}
-                    {c.onuInfo ? ` • ONU: ${c.onuInfo}` : ""}
+                    {[c.wifi?.routerBrand, c.wifi?.routerModel].filter(Boolean).join(" ") || "রাউটারের মডেল দেওয়া হয়নি"}
+                    {c.wifi?.routerIp ? ` • IP: ${c.wifi?.routerIp}` : ""}
+                    {c.wifi?.pppoeUser ? ` • PPPoE: ${c.wifi?.pppoeUser}` : ""}
+                    {c.wifi?.onuInfo ? ` • ONU: ${c.wifi?.onuInfo}` : ""}
                   </span>
                 </span>
               </span>
             </button>
             <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-[var(--border)]">
-              {routerUrl(c.routerIp) ? (
+              {routerUrl(c.wifi?.routerIp) ? (
                 <a
-                  href={routerUrl(c.routerIp) ?? undefined}
+                  href={routerUrl(c.wifi?.routerIp) ?? undefined}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`${c.name} এর রাউটারে ঢুকুন`}
@@ -85,7 +85,7 @@ export function RoutersTab({
               ) : (
                 <span className="text-sm text-[var(--dim)]">রাউটার IP দেওয়া হয়নি</span>
               )}
-              <LineToggle status={c.lineStatus} customerId={c.id} />
+              <LineToggle status={c.lineStatus} customerId={c.id} service="wifi" />
             </div>
           </article>
         ))}

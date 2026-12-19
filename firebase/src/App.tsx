@@ -22,7 +22,7 @@ import {
 } from "./components/icons";
 import { HomeSkeleton, ListSkeleton, SegmentedControl, Spinner } from "./components/ui";
 import { bnMoney, bnNum, todayStr } from "./lib/bangla";
-import { buildViews, summarize, type CustomerFilter } from "./lib/customerView";
+import { buildViews, resolvePayments, summarize, type CustomerFilter } from "./lib/customerView";
 import { auth } from "./lib/firebase";
 import {
   SERVICE_FEES,
@@ -103,18 +103,30 @@ export function App() {
     return () => { un1(); un2(); };
   }, [user]);
 
-  const views = useMemo(() => buildViews(customers, payments, today), [customers, payments, today]);
+  // পুরনো পেমেন্ট কোন সার্ভিসের টাকা তা আগে ঠিক করে নেওয়া হয়;
+  // এরপর প্রতিটা view একটা (কাস্টমার, সার্ভিস) লাইন।
+  const resolvedPayments = useMemo(
+    () => resolvePayments(customers, payments),
+    [customers, payments],
+  );
+  const views = useMemo(
+    () => buildViews(customers, resolvedPayments, today),
+    [customers, resolvedPayments, today],
+  );
   // সব হিসাব চলতি section ধরে; বেলের বকেয়া আর হোমের মিলিত লাইন দুই section মিলিয়ে।
   const sectionViews = useMemo(() => views.filter((v) => v.service === section), [views, section]);
-  const sectionPayments = useMemo(() => {
-    const ids = new Set(sectionViews.map((v) => v.id));
-    return payments.filter((p) => ids.has(p.customerId));
-  }, [payments, sectionViews]);
+  const sectionPayments = useMemo(
+    () => resolvedPayments.filter((p) => p.service === section),
+    [resolvedPayments, section],
+  );
   const summary = useMemo(() => summarize(sectionViews, sectionPayments), [sectionViews, sectionPayments]);
-  const combinedSummary = useMemo(() => summarize(views, payments), [views, payments]);
+  const combinedSummary = useMemo(
+    () => summarize(views, resolvedPayments),
+    [views, resolvedPayments],
+  );
   const dueCount = combinedSummary.dueViews.length;
   const wifiCount = useMemo(() => views.filter((v) => v.service === "wifi").length, [views]);
-  const dishCount = views.length - wifiCount;
+  const dishCount = useMemo(() => views.filter((v) => v.service === "dish").length, [views]);
 
   const switchSection = (next: Service) => {
     setSection(next);
@@ -146,14 +158,23 @@ export function App() {
   const openAddForm = () => { setEditing(null); setShowForm(true); };
   const goCustomers = (filter: CustomerFilter) => { setCustomerFilter(filter); setTab("customers"); };
 
+  const formPayments = editing
+    ? resolvedPayments.filter((p) => p.customerId === editing.id)
+    : [];
+  const formLegacyPayments = editing
+    ? payments.filter((p) => p.customerId === editing.id && p.legacy)
+    : [];
+
   if (selectedId != null) {
-    const selected = views.find((v) => v.id === selectedId);
+    const selected = customers.find((c) => c.id === selectedId);
     return (
       <>
         <CustomerCardPage
+          key={selectedId}
           customer={selected ?? null}
-          payments={payments.filter((p) => p.customerId === selectedId)}
+          payments={resolvedPayments.filter((p) => p.customerId === selectedId)}
           today={today}
+          initialService={section}
           onBack={() => setSelectedId(null)}
           onEdit={(c) => { setEditing(c); setShowForm(true); }}
           onPaySheetOpenChange={setPaySheetOpen}
@@ -164,11 +185,13 @@ export function App() {
             initial={editing}
             today={today}
             defaultService={section}
+            payments={formPayments}
+            legacyPayments={formLegacyPayments}
             onClose={() => { setShowForm(false); setEditing(null); }}
-            onSaved={(_id, savedService) => {
+            onSaved={(_id, services) => {
               setShowForm(false);
               setEditing(null);
-              if (savedService !== section) switchSection(savedService);
+              if (!services.includes(section)) switchSection(services[0] ?? "wifi");
             }}
           />
         )}
@@ -319,11 +342,13 @@ export function App() {
           initial={editing}
           today={today}
           defaultService={section}
+          payments={formPayments}
+          legacyPayments={formLegacyPayments}
           onClose={() => { setShowForm(false); setEditing(null); }}
-          onSaved={(id, savedService) => {
+          onSaved={(id, services) => {
             setShowForm(false);
             setEditing(null);
-            if (savedService !== section) switchSection(savedService);
+            if (!services.includes(section)) switchSection(services[0] ?? "wifi");
             setSelectedId(id);
           }}
         />

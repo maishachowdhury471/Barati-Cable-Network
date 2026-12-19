@@ -10,12 +10,18 @@ Live app: https://bcn-barati-cable-network.web.app
 
 ## Business rules (fixed)
 
-- Two separate sections: **WiFi lines** and **dish (ডিশ) lines**. A segmented
-  switch at the top chooses the section; lists, search, filters, khata and
-  home numbers all scope to the active section. The same person may exist in
-  both sections as separate records.
-- Flat monthly fee per section: **WiFi 500 BDT/month**, **dish line
-  150 BDT/month** (editable per customer in the form if ever needed).
+- Two services: **WiFi lines** and **dish (ডিশ) lines**, shown as two
+  sections. A segmented switch at the top chooses the section; lists, search,
+  filters, khata and home numbers all scope to the active section. **One
+  customer record can hold WiFi, dish, or both** — the add/edit form marks
+  what the home has with checkboxes, personal details are entered once, and
+  each service keeps its own card, fee and line state. A customer with both
+  appears in both sections. A service that has any payment history cannot be
+  removed from a customer (the money record would be lost); removing a
+  service with no payments asks for confirmation.
+- Flat monthly fee per service: **WiFi 500 BDT/month**, **dish line
+  150 BDT/month** (editable per customer in the form if ever needed). The
+  one-time connection fee is also per service.
 - **Partial payments are allowed**, like the printed member card's
   নগদ (cash) / বকেয়া (due) columns: a month can be paid in part, the
   remainder stays due, and later payments top the same month up. A month
@@ -40,21 +46,28 @@ Live app: https://bcn-barati-cable-network.web.app
 - **Owner-only login** (email + password). Customers never log in; nobody sees
   anything without signing in, and the login persists across restarts.
 - **Two sections** — a WiFi / ডিশ লাইন switch under the header (last choice
-  remembered). The notification bell counts dues across both sections so
-  nothing is missed.
+  remembered), with per-section line counts. The notification bell counts due
+  lines across both sections so nothing is missed.
 - **Home** — the active section's current-cycle collection, dues, quick
   actions, due-customer cards and summary, plus one combined line with both
   sections' collection and dues. Each customer's "current month" is counted
   from their own connection date.
 - **Customers** — search by name, father/husband, reference, mobile, village
   (গ্রাম) or para (পাড়া); filters for due / paid / line on / line off;
-  separate village and para dropdown filters. Every card carries a WiFi /
-  ডিশ লাইন badge and the customer's own monthly fee; a partially paid
-  current month shows as "আংশিক বাকি" with the remaining amount.
+  separate village and para dropdown filters. Every card carries badge(s)
+  for the services the home holds (both badges when both) and the active
+  section's fee, due and line state; a partially paid current month shows as
+  "আংশিক বাকি" with the remaining amount.
+- **Add / edit** — service checkboxes (WiFi / ডিশ লাইন, at least one)
+  reveal each service's own fields: connection date, monthly fee, connection
+  fee, and for WiFi the package and router details. Adding a service to an
+  existing customer later works; the active section is pre-checked.
 - **Member card (সদস্য কার্ড)** — one digital card per customer, presented like
   the printed card: network name, proprietor and mobile numbers in the header,
   the customer's card fields (father/husband, address, village/para,
-  reference, connection fee), then the 12-month table in the printed card's
+  reference), then — when the home has both services — a WiFi কার্ড /
+  ডিশ কার্ড switch, each card with its own connection fee, monthly fee, line
+  toggle and 12-month table in the printed card's
   columns — মাস (month, anchored cycle range) | তারিখ (paid date) | ভাড়া
   (rent) | নগদ (cash paid) | বকেয়া (due remaining) — with a totals row.
   Tap a month to record money: full amount by default, or a partial amount
@@ -123,19 +136,29 @@ firebase.json              Hosting configuration (serves dist/)
 
 Firestore collections:
 
-- `customers` — service (`wifi` or `dish`), monthly fee, name,
-  father/husband, mobile, address, village, para, reference, connection fee,
-  package, connection date, line status, router brand/model/IP, WiFi
-  name/password, PPPoE credentials, ONU info, notes, created timestamp.
-  Older documents without `service` / `monthlyFee` are read as WiFi at
-  500 BDT, and missing member-card fields read as empty / 0, so existing
-  data needs no migration and is never rewritten.
-- `payments` — one document per month with a deterministic ID
-  (`<customerId>_<cycleIndex>`), so the same month can never be ticked twice,
-  even offline. `amount` is the **total paid so far for that cycle**: equal
-  to the monthly fee means fully paid, less means partially paid with the
-  remainder due; top-ups add to the same document. Paid date, method and
-  period dates are stored (date/method from the latest payment).
+- `customers` — shared personal fields (name, father/husband, mobile,
+  address, village, para, reference, notes, created timestamp) plus one
+  optional block per service the home holds: `wifi` (connection date,
+  monthly fee, connection fee, line status, package, router brand/model/IP,
+  WiFi name/password, PPPoE credentials, ONU info) and/or `dish` (connection
+  date, monthly fee, connection fee, line status). At least one block is
+  always present. Older flat documents (a single `service` field with the
+  service details at top level, or no `service` at all for the oldest WiFi
+  records at 500 BDT) are mapped into the matching block on read and never
+  rewritten until edited; saving an edit writes the block shape and deletes
+  the stale flat fields.
+- `payments` — one document per service per month with a deterministic ID:
+  WiFi keeps the original `<customerId>_<cycleIndex>` forever, dish uses
+  `<customerId>_dish_<cycleIndex>`, and the document also stores `service`.
+  The same month can never be ticked twice, even offline. `amount` is the
+  **total paid so far for that cycle**: equal to the monthly fee means fully
+  paid, less means partially paid with the remainder due; top-ups add to the
+  same document. Paid date, method and period dates are stored (date/method
+  from the latest payment). Dish payments recorded briefly under the old ID
+  format (before the two services shared one record) are recognised on read
+  while the customer has no WiFi, and are moved to dish IDs on the next dish
+  payment write — or before WiFi is added to that customer — so dish money
+  is never lost, double-counted, or credited to WiFi.
 
 Reads are kept minimal: customers and payments are subscribed once after
 login, and every screen computes from that local data.

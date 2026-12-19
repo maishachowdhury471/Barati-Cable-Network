@@ -18,7 +18,7 @@ import {
   WifiOffIcon,
   type IconProps,
 } from "./icons";
-import { Avatar, EmptyState, SearchField, SectionHeader, ServiceBadge, StatusChip } from "./ui";
+import { Avatar, EmptyState, SearchField, SectionHeader, ServiceBadges, StatusChip } from "./ui";
 
 interface QuickAction {
   label: string;
@@ -247,7 +247,7 @@ function DueCard({ customer: c, onOpen }: { customer: CustomerView; onOpen: () =
         </span>
         <span className="flex flex-col items-end gap-1.5 shrink-0">
           <StatusChip paid={false} label={c.partialCurrentCycle ? "আংশিক বাকি" : "বিল বাকি"} />
-          <ServiceBadge service={c.service} />
+          <ServiceBadges wifi={!!c.wifi} dish={!!c.dish} />
         </span>
       </span>
       {(c.gram || c.para) && (

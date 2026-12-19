@@ -3,7 +3,7 @@ import { bnDate, bnDateShort, bnMoney, bnNum, cycleLabel } from "../lib/bangla";
 import type { CustomerView } from "../lib/customerView";
 import type { Payment, Service } from "../lib/store";
 import { BookIcon, CalendarIcon, CardIcon, CheckCircleIcon, ClockIcon, HalfCircleIcon } from "./icons";
-import { Avatar, EmptyState, SectionHeader, ServiceBadge } from "./ui";
+import { Avatar, EmptyState, SectionHeader, ServiceBadge, ServiceBadges } from "./ui";
 
 export function KhataTab({
   section,
@@ -25,6 +25,8 @@ export function KhataTab({
         name: c.name,
         mobile: c.mobile,
         service: c.service,
+        hasWifi: !!c.wifi,
+        hasDish: !!c.dish,
         monthlyFee: c.monthlyFee,
         paidAmount: c.currentPaidAmount,
         dueAmount: c.currentDueAmount,
@@ -46,7 +48,9 @@ export function KhataTab({
         ...p,
         name: owner?.name ?? "—",
         mobile: owner?.mobile ?? "",
-        service: owner?.service ?? section,
+        service: p.service,
+        hasWifi: !!owner?.wifi,
+        hasDish: !!owner?.dish,
         // মাসিক বিলের কম জমা থাকলে আংশিক আদায়।
         partial: owner != null && p.amount < owner.monthlyFee,
         monthlyFee: owner?.monthlyFee ?? p.amount,
@@ -97,7 +101,7 @@ export function KhataTab({
                 <span className="flex-1 min-w-0">
                   <span className="flex items-center gap-2">
                     <span className="font-bold text-lg leading-tight truncate">{r.name}</span>
-                    <ServiceBadge service={r.service} />
+                    <ServiceBadges wifi={r.hasWifi} dish={r.hasDish} />
                   </span>
                   <span className="flex items-center gap-1.5 text-sm text-[var(--dim)] mt-0.5">
                     <CalendarIcon className="w-4 h-4 shrink-0" />
@@ -149,7 +153,11 @@ export function KhataTab({
                     <span className="font-bold leading-tight truncate">
                       {p.name} — {cycleLabel(p.cycleIndex)}
                     </span>
-                    <ServiceBadge service={p.service} />
+                    {p.hasWifi || p.hasDish ? (
+                      <ServiceBadges wifi={p.hasWifi} dish={p.hasDish} />
+                    ) : (
+                      <ServiceBadge service={p.service} />
+                    )}
                   </span>
                   <span className="block text-sm text-[var(--dim)] mt-0.5">
                     {p.periodStart ? `${bnDateShort(p.periodStart)} – ${bnDateShort(p.periodEnd)}` : ""} • দেওয়া: {bnDate(p.paidDate)} • {p.method}

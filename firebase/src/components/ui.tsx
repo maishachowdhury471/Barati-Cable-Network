@@ -183,7 +183,7 @@ export function StatusChip({ paid, label }: { paid: boolean; label: string }) { 
 /**
  * Premium segmented pill switch — same active-pill language as the
  * bottom navigation. Used for the WiFi / ডিশ লাইন section switch and
- * the service selector in the customer form.
+ * the WiFi কার্ড / ডিশ কার্ড switch on a both-services customer's card.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -232,7 +232,7 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-/** Small pill marking which section a customer belongs to. */
+/** Small pill marking which service a line belongs to. */
 export function ServiceBadge({ service }: { service: Service }) {
   const isWifi = service === "wifi";
   return (
@@ -243,31 +243,44 @@ export function ServiceBadge({ service }: { service: Service }) {
   );
 }
 
+/** কাস্টমারের বাড়িতে যে যে সার্ভিস আছে তার badge — দুটো থাকলে দুটোই। */
+export function ServiceBadges({ wifi, dish }: { wifi: boolean; dish: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 shrink-0">
+      {wifi && <ServiceBadge service="wifi" />}
+      {dish && <ServiceBadge service="dish" />}
+    </span>
+  );
+}
+
 /**
- * Line on/off switch. This only records the line state in the khata;
- * it does not reach the physical router.
+ * Line on/off switch for one service. This only records the line
+ * state in the khata; it does not reach the physical router.
  */
 export function LineToggle({
   status,
   customerId,
+  service,
   large = false,
 }: {
   status: "on" | "off";
   customerId: string;
+  service: Service;
   large?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const isOn = status === "on";
+  const serviceLabel = service === "wifi" ? "WiFi" : "ডিশ লাইন";
   return (
     <button
       onClick={(e) => {
         e.stopPropagation();
         if (busy) return;
         setBusy(true);
-        void toggleLine(customerId, isOn ? "off" : "on").finally(() => setBusy(false));
+        void toggleLine(customerId, service, isOn ? "off" : "on").finally(() => setBusy(false));
       }}
       disabled={busy}
-      aria-label={isOn ? "লাইন বন্ধ করুন" : "লাইন চালু করুন"}
+      aria-label={isOn ? `${serviceLabel} লাইন বন্ধ করুন` : `${serviceLabel} লাইন চালু করুন`}
       aria-pressed={isOn}
       className={`inline-flex items-center gap-2 rounded-full font-bold text-white shrink-0 shadow-card transition active:scale-[0.97] disabled:opacity-70 ${
         large ? "px-5 py-3 text-lg" : "px-4 py-2 text-base"

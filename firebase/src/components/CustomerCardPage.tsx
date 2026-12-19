@@ -10,13 +10,13 @@ import {
   periodForCycle,
   routerUrl,
 } from "../lib/bangla";
-import type { CustomerView } from "../lib/customerView";
 import {
   deleteCustomer,
   recordPayment,
   removePayment,
   type Customer,
   type Payment,
+  type Service,
 } from "../lib/store";
 import {
   ArrowLeftIcon,
@@ -36,7 +36,7 @@ import {
   WifiIcon,
   XIcon,
 } from "./icons";
-import { Avatar, LineToggle, ServiceBadge, Spinner } from "./ui";
+import { Avatar, LineToggle, SegmentedControl, ServiceBadges, Spinner } from "./ui";
 
 /** ছাপানো সদস্য কার্ডের মাথার তথ্য। */
 const PROPRIETOR = "মোঃ নজরুল ইসলাম";
@@ -46,14 +46,18 @@ export function CustomerCardPage({
   customer,
   payments,
   today,
+  initialService,
   onBack,
   onEdit,
   onPaySheetOpenChange,
   paySheetCloseSignal,
 }: {
-  customer: CustomerView | null;
+  customer: Customer | null;
+  /** এই কাস্টমারের resolved পেমেন্ট — দুই সার্ভিসেরই। */
   payments: Payment[];
   today: string;
+  /** কোন কার্ডটা আগে খুলবে — চলতি section। */
+  initialService: Service;
   onBack: () => void;
   onEdit: (c: Customer) => void;
   /** বিল নেওয়ার শিট খোলা থাকলে ফোনের back বোতাম আগে শিটটাই বন্ধ করবে। */
@@ -69,25 +73,40 @@ export function CustomerCardPage({
   const [payError, setPayError] = useState("");
   const [payBusy, setPayBusy] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // দুটো সার্ভিস থাকলে কার্ডের ভিতরে switch — কোন কার্ডটা দেখা হচ্ছে।
+  const [cardService, setCardService] = useState<Service>(initialService);
 
   const c = customer;
-  const currentCycle = c ? currentCycleIndex(c.connectionDate, today) : 0;
-  const paidMap = useMemo(() => new Map(payments.map((p) => [p.cycleIndex, p])), [payments]);
-  const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
-  const fullyPaidCount = c
-    ? payments.filter((p) => p.amount >= c.monthlyFee).length
-    : 0;
+  const hasBoth = !!(c?.wifi && c?.dish);
+  // বাছাই করা সার্ভিস সরিয়ে ফেলা হয়ে থাকলে যেটা আছে সেটাই দেখাবে।
+  const service: Service =
+    c && c[cardService] ? cardService : c?.wifi ? "wifi" : "dish";
+  const block = c ? (service === "wifi" ? c.wifi : c.dish) : undefined;
+  const monthlyFee = block?.monthlyFee ?? 0;
+  const connectionDate = block?.connectionDate ?? "";
+  const serviceLabel = service === "wifi" ? "WiFi" : "ডিশ লাইন";
+  const currentCycle = c && block ? currentCycleIndex(connectionDate, today) : 0;
+  const servicePayments = useMemo(
+    () => payments.filter((p) => p.service === service),
+    [payments, service],
+  );
+  const paidMap = useMemo(
+    () => new Map(servicePayments.map((p) => [p.cycleIndex, p])),
+    [servicePayments],
+  );
+  const totalPaid = servicePayments.reduce((sum, p) => sum + p.amount, 0);
+  const fullyPaidCount = servicePayments.filter((p) => p.amount >= monthlyFee).length;
   // শুরু হয়ে যাওয়া মাসগুলোর বাকি অঙ্ক (সামনের মাস ধরা হয় না)।
   const dueStarted = c
     ? Array.from({ length: Math.min(Math.max(currentCycle, 0), 12) }, (_, i) => i + 1).reduce(
-        (sum, idx) => sum + Math.max(0, c.monthlyFee - (paidMap.get(idx)?.amount ?? 0)),
+        (sum, idx) => sum + Math.max(0, monthlyFee - (paidMap.get(idx)?.amount ?? 0)),
         0,
       )
     : 0;
 
   function openPaySheet(cycleIndex: number) {
     if (!c) return;
-    const remaining = Math.max(0, c.monthlyFee - (paidMap.get(cycleIndex)?.amount ?? 0));
+    const remaining = Math.max(0, monthlyFee - (paidMap.get(cycleIndex)?.amount ?? 0));
     setPayCycle(cycleIndex);
     setPayAmount(remaining > 0 ? String(remaining) : "");
     setPayError("");
@@ -119,7 +138,7 @@ export function CustomerCardPage({
 
   const sheetPayment = payCycle != null ? paidMap.get(payCycle) : undefined;
   const sheetPaid = sheetPayment?.amount ?? 0;
-  const sheetRemaining = c ? Math.max(0, c.monthlyFee - sheetPaid) : 0;
+  const sheetRemaining = Math.max(0, monthlyFee - sheetPaid);
 
   async function confirmPay() {
     if (!c || payCycle == null || payBusy) return;
@@ -139,7 +158,7 @@ export function CustomerCardPage({
     setPayError("");
     setPayBusy(true);
     try {
-      await recordPayment(c, payCycle, amount, method, today);
+      await recordPayment(c, service, payCycle, amount, method, today);
       closePaySheet();
     } catch {
       setPayError("আবার চেষ্টা করুন");
@@ -153,7 +172,7 @@ export function CustomerCardPage({
     setPayError("");
     setPayBusy(true);
     try {
-      await removePayment(c.id, payCycle);
+      await removePayment(c, service, payCycle);
       closePaySheet();
     } catch {
       setPayError("আবার চেষ্টা করুন");
@@ -173,7 +192,7 @@ export function CustomerCardPage({
     }
   }
 
-  const WatermarkIcon = c?.service === "dish" ? DishIcon : WifiIcon;
+  const WatermarkIcon = service === "dish" ? DishIcon : WifiIcon;
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-10 page-in">
@@ -231,7 +250,7 @@ export function CustomerCardPage({
                   <div className="flex-1 min-w-0">
                     <p className="flex items-center gap-2 flex-wrap">
                       <span className="text-2xl font-bold leading-tight">{c.name}</span>
-                      <ServiceBadge service={c.service} />
+                      <ServiceBadges wifi={!!c.wifi} dish={!!c.dish} />
                     </p>
                     {(c.gram || c.para) && (
                       <p className="flex items-center gap-1.5 text-[var(--dim)] mt-1">
@@ -265,21 +284,44 @@ export function CustomerCardPage({
                       <dd className="font-semibold">{c.reference}</dd>
                     </div>
                   )}
-                  {c.connectionFee > 0 && (
+                  {block && block.connectionFee > 0 && (
                     <div>
-                      <dt className="text-sm text-[var(--dim)]">সংযোগ ফি (অফেরত যোগ্য)</dt>
-                      <dd className="font-semibold">{bnMoney(c.connectionFee)}</dd>
+                      <dt className="text-sm text-[var(--dim)]">
+                        সংযোগ ফি{hasBoth ? ` (${serviceLabel})` : ""} (অফেরত যোগ্য)
+                      </dt>
+                      <dd className="font-semibold">{bnMoney(block.connectionFee)}</dd>
                     </div>
                   )}
                   <div>
-                    <dt className="text-sm text-[var(--dim)]">মাসিক বিল</dt>
-                    <dd className="font-semibold">{bnMoney(c.monthlyFee)}</dd>
+                    <dt className="text-sm text-[var(--dim)]">
+                      মাসিক বিল{hasBoth ? ` (${serviceLabel})` : ""}
+                    </dt>
+                    <dd className="font-semibold">{bnMoney(monthlyFee)}</dd>
                   </div>
                   <div>
-                    <dt className="text-sm text-[var(--dim)]">লাইন দেওয়া</dt>
-                    <dd className="font-semibold">{bnDate(c.connectionDate)}</dd>
+                    <dt className="text-sm text-[var(--dim)]">
+                      লাইন দেওয়া{hasBoth ? ` (${serviceLabel})` : ""}
+                    </dt>
+                    <dd className="font-semibold">{bnDate(connectionDate)}</dd>
                   </div>
                 </dl>
+
+                {hasBoth && (
+                  <div className="mt-5">
+                    <SegmentedControl
+                      ariaLabel="কোন কার্ড দেখবেন — WiFi না ডিশ লাইন"
+                      value={service}
+                      onChange={(next) => {
+                        setCardService(next);
+                        closePaySheet();
+                      }}
+                      options={[
+                        { value: "wifi", label: "WiFi কার্ড", Icon: WifiIcon },
+                        { value: "dish", label: "ডিশ কার্ড", Icon: DishIcon },
+                      ]}
+                    />
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-[var(--border)]">
                   <p className="text-sm leading-relaxed">
@@ -292,30 +334,30 @@ export function CustomerCardPage({
                       পুরো দেওয়া: {bnNum(fullyPaidCount)}/১২ মাস (মোট {bnMoney(totalPaid)})
                     </span>
                   </p>
-                  <LineToggle status={c.lineStatus} customerId={c.id} large />
+                  {block && <LineToggle status={block.lineStatus} customerId={c.id} service={service} large />}
                 </div>
 
-                {c.service === "wifi" && (c.routerBrand || c.wifiName || c.routerIp) && (
+                {service === "wifi" && c.wifi && (c.wifi.routerBrand || c.wifi.wifiName || c.wifi.routerIp) && (
                   <div className="mt-4 pt-4 border-t border-[var(--border)] text-base space-y-1.5">
                     <p className="font-bold flex items-center gap-2">
                       <RouterIcon className="w-5.5 h-5.5 text-[var(--accent)]" />
                       রাউটারের তথ্য
                     </p>
-                    {c.wifiName && (
-                      <p>WiFi নাম: <strong>{c.wifiName}</strong>{c.wifiPassword ? ` • পাসওয়ার্ড: ${c.wifiPassword}` : ""}</p>
+                    {c.wifi.wifiName && (
+                      <p>WiFi নাম: <strong>{c.wifi.wifiName}</strong>{c.wifi.wifiPassword ? ` • পাসওয়ার্ড: ${c.wifi.wifiPassword}` : ""}</p>
                     )}
-                    {(c.routerBrand || c.routerModel) && (
-                      <p>রাউটার: {[c.routerBrand, c.routerModel].filter(Boolean).join(" ")}</p>
+                    {(c.wifi.routerBrand || c.wifi.routerModel) && (
+                      <p>রাউটার: {[c.wifi.routerBrand, c.wifi.routerModel].filter(Boolean).join(" ")}</p>
                     )}
-                    {c.routerIp && <p>রাউটার IP: {c.routerIp}</p>}
-                    {c.pppoeUser && (
-                      <p>PPPoE ইউজার: {c.pppoeUser}{c.pppoePass ? ` • পাসওয়ার্ড: ${c.pppoePass}` : ""}</p>
+                    {c.wifi.routerIp && <p>রাউটার IP: {c.wifi.routerIp}</p>}
+                    {c.wifi.pppoeUser && (
+                      <p>PPPoE ইউজার: {c.wifi.pppoeUser}{c.wifi.pppoePass ? ` • পাসওয়ার্ড: ${c.wifi.pppoePass}` : ""}</p>
                     )}
-                    {c.onuInfo && <p>ONU: {c.onuInfo}</p>}
-                    {routerUrl(c.routerIp) && (
+                    {c.wifi.onuInfo && <p>ONU: {c.wifi.onuInfo}</p>}
+                    {routerUrl(c.wifi.routerIp) && (
                       <p className="pt-2">
                         <a
-                          href={routerUrl(c.routerIp) ?? undefined}
+                          href={routerUrl(c.wifi.routerIp) ?? undefined}
                           target="_blank"
                           rel="noreferrer"
                           aria-label="রাউটারে ঢুকুন"
@@ -329,10 +371,9 @@ export function CustomerCardPage({
                         </span>
                       </p>
                     )}
-                    {c.notes && <p className="text-[var(--dim)]">নোট: {c.notes}</p>}
                   </div>
                 )}
-                {c.service === "dish" && c.notes && (
+                {c.notes && (
                   <p className="text-[var(--dim)] mt-4 pt-4 border-t border-[var(--border)]">নোট: {c.notes}</p>
                 )}
               </div>
@@ -342,10 +383,10 @@ export function CustomerCardPage({
             <section aria-label="১২ মাসের কার্ড">
               <h2 className="text-lg font-bold flex items-center gap-2">
                 <CalendarIcon className="w-5.5 h-5.5 text-[var(--accent)]" />
-                ১২ মাসের কার্ড
+                ১২ মাসের কার্ড{hasBoth ? ` — ${serviceLabel}` : ""}
               </h2>
               <p className="text-sm text-[var(--dim)] mt-1.5 leading-relaxed">
-                যে মাসের বিল পেয়েছেন সেই সারিতে চাপ দিন — পুরোটা ({bnMoney(c.monthlyFee)}) বা আংশিক, অঙ্ক বসিয়ে নিতে পারবেন। আংশিক দিলে বাকিটা বকেয়া কলামে থেকে যাবে, পরে আবার দিলে যোগ হবে।
+                যে মাসের বিল পেয়েছেন সেই সারিতে চাপ দিন — পুরোটা ({bnMoney(monthlyFee)}) বা আংশিক, অঙ্ক বসিয়ে নিতে পারবেন। আংশিক দিলে বাকিটা বকেয়া কলামে থেকে যাবে, পরে আবার দিলে যোগ হবে।
               </p>
 
               <div className="card !rounded-3xl overflow-hidden mt-3">
@@ -361,11 +402,11 @@ export function CustomerCardPage({
                 </div>
                 <div className="divide-y divide-[var(--border)]">
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((idx) => {
-                    const period = periodForCycle(c.connectionDate, idx);
+                    const period = periodForCycle(connectionDate, idx);
                     const p = paidMap.get(idx);
                     const paidAmount = p?.amount ?? 0;
-                    const remaining = Math.max(0, c.monthlyFee - paidAmount);
-                    const full = paidAmount >= c.monthlyFee;
+                    const remaining = Math.max(0, monthlyFee - paidAmount);
+                    const full = paidAmount >= monthlyFee;
                     const partial = paidAmount > 0 && !full;
                     const isCurrent = currentCycle === idx;
                     const started = currentCycle >= idx;
@@ -377,7 +418,7 @@ export function CustomerCardPage({
                           full
                             ? `পুরো বিল দেওয়া হয়েছে ${bnMoney(paidAmount)}`
                             : partial
-                              ? `আংশিক দেওয়া ${bnNum(paidAmount)}/${bnNum(c.monthlyFee)}, বাকি ${bnMoney(remaining)} — বাকি টাকা নিতে চাপ দিন`
+                              ? `আংশিক দেওয়া ${bnNum(paidAmount)}/${bnNum(monthlyFee)}, বাকি ${bnMoney(remaining)} — বাকি টাকা নিতে চাপ দিন`
                               : `বিল বাকি ${bnMoney(remaining)} — টাকা নিতে চাপ দিন`
                         }`}
                         className={`grid grid-cols-[1.55fr_1fr_0.8fr_0.8fr_0.85fr] gap-2 items-center w-full px-4 py-3 text-left transition active:scale-[0.995] ${
@@ -413,7 +454,7 @@ export function CustomerCardPage({
                           </span>
                           {partial && (
                             <span className="block text-xs font-bold text-[var(--amber)] mt-0.5">
-                              আংশিক — {bnNum(paidAmount)}/{bnNum(c.monthlyFee)}, বাকি {bnNum(remaining)}
+                              আংশিক — {bnNum(paidAmount)}/{bnNum(monthlyFee)}, বাকি {bnNum(remaining)}
                             </span>
                           )}
                         </span>
@@ -427,7 +468,7 @@ export function CustomerCardPage({
                             <span className="text-[var(--dim)]">—</span>
                           )}
                         </span>
-                        <span className="text-right font-semibold">{bnNum(c.monthlyFee)}</span>
+                        <span className="text-right font-semibold">{bnNum(monthlyFee)}</span>
                         <span className={`text-right font-semibold ${paidAmount > 0 ? "text-[var(--accent)]" : "text-[var(--dim)]"}`}>
                           {paidAmount > 0 ? bnNum(paidAmount) : "—"}
                         </span>
@@ -449,7 +490,7 @@ export function CustomerCardPage({
                 <div className="grid grid-cols-[1.55fr_1fr_0.8fr_0.8fr_0.85fr] gap-2 items-center px-4 py-3 bg-[var(--surface2)] font-bold">
                   <span>মোট</span>
                   <span className="text-[var(--dim)]">—</span>
-                  <span className="text-right">{bnNum(c.monthlyFee * 12)}</span>
+                  <span className="text-right">{bnNum(monthlyFee * 12)}</span>
                   <span className="text-right text-[var(--accent)]">{bnNum(totalPaid)}</span>
                   <span className={`text-right ${dueStarted > 0 ? "text-[var(--amber)]" : "text-[var(--dim)]"}`}>
                     {dueStarted > 0 ? bnNum(dueStarted) : "—"}
@@ -526,12 +567,12 @@ export function CustomerCardPage({
                 </button>
               </div>
               <p className="text-sm text-[var(--dim)] mt-1">
-                {c.name} • {bnDateShort(periodForCycle(c.connectionDate, payCycle).start)} –{" "}
-                {bnDateShort(periodForCycle(c.connectionDate, payCycle).end)}
+                {c.name} • {serviceLabel} • {bnDateShort(periodForCycle(connectionDate, payCycle).start)} –{" "}
+                {bnDateShort(periodForCycle(connectionDate, payCycle).end)}
               </p>
 
               <div className="rounded-2xl bg-[var(--surface2)] px-4 py-3 mt-4 text-base leading-relaxed">
-                ভাড়া <strong>{bnMoney(c.monthlyFee)}</strong>
+                ভাড়া <strong>{bnMoney(monthlyFee)}</strong>
                 {sheetPaid > 0 && (
                   <>
                     {" • "}দেওয়া <strong className="text-[var(--accent)]">{bnMoney(sheetPaid)}</strong>

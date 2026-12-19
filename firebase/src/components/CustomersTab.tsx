@@ -3,7 +3,7 @@ import { bnDate, bnDateShort, bnMoney, bnNum, cycleLabel } from "../lib/bangla";
 import type { CustomerFilter, CustomerView } from "../lib/customerView";
 import { SERVICE_FEES, type Service } from "../lib/store";
 import { DishIcon, MapPinIcon, PhoneIcon, PlusIcon, UsersIcon, WifiIcon } from "./icons";
-import { Avatar, EmptyState, LineToggle, SearchField, ServiceBadge, StatusChip } from "./ui";
+import { Avatar, EmptyState, LineToggle, SearchField, ServiceBadges, StatusChip } from "./ui";
 
 const FILTERS: [CustomerFilter, string][] = [
   ["all", "সবাই"],
@@ -57,7 +57,7 @@ export function CustomersTab({
           c.address.toLowerCase().includes(q) ||
           c.gram.toLowerCase().includes(q) ||
           c.para.toLowerCase().includes(q) ||
-          c.wifiName.toLowerCase().includes(q),
+          (c.wifi?.wifiName ?? "").toLowerCase().includes(q),
       );
     }
     if (filter === "on") out = out.filter((c) => c.lineStatus === "on");
@@ -208,7 +208,7 @@ function CustomerCard({ customer: c, onOpen }: { customer: CustomerView; onOpen:
                   : `${bnNum(c.paidCyclesCount)}/১২ মাস দেওয়া`
               }
             />
-            <ServiceBadge service={c.service} />
+            <ServiceBadges wifi={!!c.wifi} dish={!!c.dish} />
           </span>
         </span>
       </button>
@@ -218,7 +218,7 @@ function CustomerCard({ customer: c, onOpen }: { customer: CustomerView; onOpen:
             <>
               <WifiIcon className="w-4.5 h-4.5 shrink-0" />
               <span className="truncate">
-                {c.wifiName ? `WiFi: ${c.wifiName}` : "WiFi নাম দেওয়া হয়নি"} • বিল {bnMoney(c.monthlyFee)}
+                {c.wifi?.wifiName ? `WiFi: ${c.wifi.wifiName}` : "WiFi নাম দেওয়া হয়নি"} • বিল {bnMoney(c.monthlyFee)}
                 {c.partialCurrentCycle ? ` • বাকি ${bnMoney(c.currentDueAmount)}` : ""}
               </span>
             </>
@@ -232,7 +232,7 @@ function CustomerCard({ customer: c, onOpen }: { customer: CustomerView; onOpen:
             </>
           )}
         </span>
-        <LineToggle status={c.lineStatus} customerId={c.id} />
+        <LineToggle status={c.lineStatus} customerId={c.id} service={c.service} />
       </div>
     </article>
   );
