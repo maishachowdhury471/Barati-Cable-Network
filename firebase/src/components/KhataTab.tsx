@@ -1,0 +1,135 @@
+import { useMemo } from "react";
+import { bnDate, bnDateShort, bnMoney, bnNum, cycleLabel } from "../lib/bangla";
+import type { CustomerView } from "../lib/customerView";
+import { MONTHLY_FEE, type Payment } from "../lib/store";
+import { BookIcon, CalendarIcon, CardIcon, CheckCircleIcon, ClockIcon } from "./icons";
+import { Avatar, EmptyState, SectionHeader } from "./ui";
+
+export function KhataTab({
+  views,
+  payments,
+  onOpenCustomer,
+}: {
+  views: CustomerView[];
+  payments: Payment[];
+  onOpenCustomer: (id: string) => void;
+}) {
+  const dueRows = useMemo(() => {
+    const rows = views
+      .filter((c) => c.currentCycle >= 1 && c.currentCycle <= 12 && !c.paidCurrentCycle)
+      .map((c) => ({
+        customerId: c.id,
+        name: c.name,
+        mobile: c.mobile,
+        currentCycle: c.currentCycle,
+        periodStart: c.currentPeriodStart ?? "",
+        periodEnd: c.currentPeriodEnd ?? "",
+      }));
+    // Earliest period end first — whoever is most overdue surfaces first.
+    rows.sort((a, b) => a.periodEnd.localeCompare(b.periodEnd));
+    return rows;
+  }, [views]);
+
+  const recentPayments = useMemo(() => {
+    const byId = new Map(views.map((v) => [v.id, v]));
+    return payments.slice(0, 100).map((p) => ({
+      ...p,
+      name: byId.get(p.customerId)?.name ?? "—",
+      mobile: byId.get(p.customerId)?.mobile ?? "",
+    }));
+  }, [payments, views]);
+
+  const totalCollectedAll = payments.reduce((sum, p) => sum + p.amount, 0);
+
+  return (
+    <div className="space-y-6">
+      <section className="grid grid-cols-2 gap-3" aria-label="খাতার সারসংক্ষেপ">
+        <div className="hero-gradient rounded-3xl text-white p-5 shadow-lift relative overflow-hidden">
+          <CardIcon className="w-24 h-24 absolute -right-4 -bottom-4 text-white/10" />
+          <div className="relative">
+            <p className="text-sm text-white/85">সব মিলিয়ে আদায়</p>
+            <p className="text-3xl font-bold mt-1 leading-tight">{bnMoney(totalCollectedAll)}</p>
+          </div>
+        </div>
+        <div className="card !rounded-3xl p-5 relative overflow-hidden">
+          <ClockIcon className="w-24 h-24 absolute -right-4 -bottom-4 text-[var(--amber)]/10" />
+          <div className="relative">
+            <p className="text-sm text-[var(--dim)]">চলতি মাসে বাকি</p>
+            <p className="text-3xl font-bold mt-1 leading-tight text-[var(--amber)]">
+              {bnMoney(dueRows.length * MONTHLY_FEE)}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="বকেয়া তালিকা">
+        <SectionHeader title="বকেয়া — চলতি মাসের বিল বাকি যাদের" />
+        {dueRows.length === 0 ? (
+          <div className="mt-3">
+            <EmptyState icon={<CheckCircleIcon className="w-7 h-7" />} title="কারো চলতি মাসের বিল বাকি নেই" />
+          </div>
+        ) : (
+          <div className="space-y-3 mt-3">
+            {dueRows.map((r) => (
+              <button
+                key={r.customerId}
+                onClick={() => onOpenCustomer(r.customerId)}
+                aria-label={`${r.name} এর কার্ড খুলুন`}
+                className="card w-full text-left p-4 flex items-center gap-3 active:scale-[0.99] transition"
+              >
+                <Avatar name={r.name} />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold text-lg leading-tight truncate">{r.name}</span>
+                  <span className="flex items-center gap-1.5 text-sm text-[var(--dim)] mt-0.5">
+                    <CalendarIcon className="w-4 h-4 shrink-0" />
+                    {bnNum(r.mobile)} • {cycleLabel(r.currentCycle)}: {bnDate(r.periodStart)} – {bnDate(r.periodEnd)}
+                  </span>
+                </span>
+                <span className="rounded-full bg-[var(--amber-light)] text-[var(--amber)] font-bold px-3 py-1.5 shrink-0">
+                  {bnMoney(MONTHLY_FEE)} বাকি
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-label="সাম্প্রতিক আদায়">
+        <SectionHeader title="সাম্প্রতিক আদায়" />
+        {recentPayments.length === 0 ? (
+          <div className="mt-3">
+            <EmptyState
+              icon={<BookIcon className="w-7 h-7" />}
+              title="এখনো কোনো বিল নেওয়া হয়নি"
+              hint="কাস্টমারের কার্ডে মাসে টিক দিলে এখানে আসবে।"
+            />
+          </div>
+        ) : (
+          <div className="space-y-3 mt-3">
+            {recentPayments.map((p) => (
+              <button
+                key={p.id}
+                onClick={() => onOpenCustomer(p.customerId)}
+                aria-label={`${p.name} এর কার্ড খুলুন`}
+                className="card w-full text-left p-4 flex items-center gap-3 active:scale-[0.99] transition"
+              >
+                <span className="w-11 h-11 rounded-full bg-[var(--accent-light)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                  <CheckCircleIcon className="w-6 h-6" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold leading-tight truncate">
+                    {p.name} — {cycleLabel(p.cycleIndex)}
+                  </span>
+                  <span className="block text-sm text-[var(--dim)] mt-0.5">
+                    {p.periodStart ? `${bnDateShort(p.periodStart)} – ${bnDateShort(p.periodEnd)}` : ""} • দেওয়া: {bnDate(p.paidDate)} • {p.method}
+                  </span>
+                </span>
+                <span className="font-bold text-[var(--accent)] shrink-0">{bnMoney(p.amount)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 // Firestore data itself is cached by Firebase's offline persistence, not by this worker.
 // v2: পাতা (index.html) সবসময় নেট থেকে নতুন নেওয়া হয় — নেট না থাকলে ক্যাশ থেকে খোলে।
 // তাই নতুন আপডেট ফোনে আটকে থাকবে না।
-const CACHE = "bcn-v2";
+const CACHE = "bcn-v3";
 const ASSETS = ["/", "/index.html", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

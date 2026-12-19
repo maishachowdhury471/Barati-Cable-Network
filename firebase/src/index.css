@@ -1,48 +1,178 @@
 @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------ */
+/* Theme tokens — premium green / white, deep green-charcoal in dark  */
+/* ------------------------------------------------------------------ */
 :root {
   color-scheme: light;
-  --bg: #eef4ff;
+  --bg: #f4f9f5;
   --surface: #ffffff;
-  --surface2: #dbeafe;
-  --text: #0f2040;
-  --dim: #5b6b82;
-  --border: #d3e0f5;
-  --accent: #1d4ed8;
-  --accent-light: #dbeafe;
-  --amber: #ea580c;
-  --amber-light: #ffedd5;
+  --surface2: #eaf5ee;
+  --text: #10231a;
+  --dim: #5d7266;
+  --border: #e0eee4;
+  --accent: #177245;
+  --accent-strong: #14532d;
+  --accent-bright: #25a55f;
+  --accent-light: #e2f3e8;
+  --hero-from: #1b6b43;
+  --hero-to: #0e3d26;
+  --amber: #d97706;
+  --amber-light: #fdf0dc;
   --red: #dc2626;
-  --red-light: #fee2e2;
+  --red-light: #fde8e8;
+  --shadow-card: 0 1px 2px rgba(16, 35, 26, 0.04), 0 10px 28px -14px rgba(20, 83, 45, 0.22);
+  --shadow-lift: 0 2px 6px rgba(16, 35, 26, 0.06), 0 18px 40px -16px rgba(20, 83, 45, 0.35);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #0b1526;
-    --surface: #13203a;
-    --surface2: #1a2f52;
-    --text: #eaf1ff;
-    --dim: #9db1d1;
-    --border: #2a3f66;
-    --accent: #60a5fa;
-    --accent-light: #1e3a8a;
-    --amber: #fb923c;
-    --amber-light: #431407;
+    --bg: #08130d;
+    --surface: #10211a;
+    --surface2: #16301f;
+    --text: #e8f5ee;
+    --dim: #9db8a9;
+    --border: #1f3d2b;
+    --accent: #2ea86a;
+    --accent-strong: #14532d;
+    --accent-bright: #3ecf82;
+    --accent-light: #173d27;
+    --hero-from: #14532d;
+    --hero-to: #0a2e1c;
+    --amber: #f5a524;
+    --amber-light: #3a2a08;
     --red: #f87171;
-    --red-light: #450a0a;
+    --red-light: #3d1414;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+    --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
   }
 }
+
 @layer base {
   html { font-family: "Hind Siliguri", system-ui, -apple-system, sans-serif; }
   body { font-family: "Hind Siliguri", system-ui, -apple-system, sans-serif; }
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
   input[type="checkbox"] { width: 1.25rem; height: 1.25rem; }
+  ::selection { background: var(--accent-light); }
 }
 
-/* নিচ থেকে ওঠা বটম-শিট */
+@layer components {
+  .shadow-card { box-shadow: var(--shadow-card); }
+  .shadow-lift { box-shadow: var(--shadow-lift); }
+  .hero-gradient { background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%); }
+
+  /* Text inputs and selects share one premium field style. */
+  .field {
+    width: 100%;
+    border-radius: 0.9rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0.72rem 1rem;
+    font-size: 1rem;
+    color: var(--text);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .field::placeholder { color: var(--dim); }
+  .field:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .field:disabled { opacity: 0.65; }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    padding: 0.8rem 1.4rem;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.6; }
+
+  .btn-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 700;
+    padding: 0.65rem 1.15rem;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .btn-soft:active { transform: scale(0.98); }
+  .btn-soft:disabled { opacity: 0.6; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion — sheet, page transitions, skeleton shimmer, spinner        */
+/* ------------------------------------------------------------------ */
 @keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
-.sheet-up { animation: sheet-up 0.25s ease-out; }
+.sheet-up { animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-in { animation: page-in 0.25s ease-out; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fade-in { animation: fade-in 0.2s ease-out; }
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.skeleton {
+  border-radius: 0.9rem;
+  background: linear-gradient(
+    100deg,
+    var(--surface2) 40%,
+    color-mix(in srgb, var(--surface2) 45%, var(--surface)) 50%,
+    var(--surface2) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.spinner {
+  display: inline-block;
+  border-radius: 999px;
+  border: 2.5px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-up, .page-in, .fade-in, .skeleton { animation: none; }
+}
