@@ -1,7 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { addCustomer, updateCustomer, type Customer, type CustomerInput } from "../lib/store";
-import { CheckIcon, RouterIcon, XIcon } from "./icons";
-import { Spinner } from "./ui";
+import { bnMoney } from "../lib/bangla";
+import {
+  SERVICE_FEES,
+  addCustomer,
+  updateCustomer,
+  type Customer,
+  type CustomerInput,
+  type Service,
+} from "../lib/store";
+import { CheckIcon, DishIcon, RouterIcon, WifiIcon, XIcon } from "./icons";
+import { SegmentedControl, Spinner } from "./ui";
 
 function Field({
   id,
@@ -26,14 +34,20 @@ function Field({
 export function CustomerForm({
   initial,
   today,
+  defaultService,
   onClose,
   onSaved,
 }: {
   initial: Customer | null;
   today: string;
+  defaultService: Service;
   onClose: () => void;
-  onSaved: (id: string) => void;
+  onSaved: (id: string, service: Service) => void;
 }) {
+  const [service, setService] = useState<Service>(initial?.service ?? defaultService);
+  const [fee, setFee] = useState(
+    String(initial?.monthlyFee ?? SERVICE_FEES[initial?.service ?? defaultService]),
+  );
   const [name, setName] = useState(initial?.name ?? "");
   const [mobile, setMobile] = useState(initial?.mobile ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
@@ -53,6 +67,18 @@ export function CustomerForm({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // section বদলালে বিল নিজে থেকে সেই section-এর স্বাভাবিক অঙ্কে যাবে —
+  // তবে মালিক নিজে অঙ্ক বদলে থাকলে সেটা থাকবে।
+  function changeService(next: Service) {
+    if (fee.trim() === String(SERVICE_FEES[service])) setFee(String(SERVICE_FEES[next]));
+    setService(next);
+  }
+
+  function parsedFee(): number {
+    const english = fee.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+    return Number(english.trim());
+  }
+
   async function submit() {
     if (!name.trim()) { setError("কাস্টমারের নাম লিখুন"); return; }
     if (mobile.trim().length < 6) { setError("সঠিক মোবাইল নম্বর লিখুন"); return; }
@@ -60,9 +86,13 @@ export function CustomerForm({
     if (!gram.trim()) { setError("গ্রামের নাম লিখুন"); return; }
     if (!para.trim()) { setError("পাড়ার নাম লিখুন"); return; }
     if (!connectionDate) { setError("লাইন দেওয়ার তারিখ দিন — কার্ড এই তারিখ থেকে শুরু হবে"); return; }
+    const monthlyFee = parsedFee();
+    if (!Number.isFinite(monthlyFee) || monthlyFee <= 0) { setError("সঠিক মাসিক বিল লিখুন"); return; }
     setError("");
     setBusy(true);
     const payload: CustomerInput = {
+      service,
+      monthlyFee,
       name: name.trim(),
       mobile: mobile.trim(),
       address: address.trim(),
@@ -83,10 +113,10 @@ export function CustomerForm({
     try {
       if (initial) {
         await updateCustomer(initial.id, payload);
-        onSaved(initial.id);
+        onSaved(initial.id, service);
       } else {
         const id = await addCustomer(payload);
-        onSaved(id);
+        onSaved(id, service);
       }
     } catch {
       setError("সেভ করা যায়নি, আবার চেষ্টা করুন");
@@ -106,7 +136,9 @@ export function CustomerForm({
         <div className="sheet-up w-full max-w-lg bg-[var(--bg)] rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto shadow-lift">
           <div className="w-12 h-1.5 rounded-full bg-[var(--border)] mx-auto sm:hidden" />
           <div className="flex items-center justify-between mt-2 sm:mt-0">
-            <h2 className="text-xl font-bold">{initial ? "তথ্য বদলান" : "নতুন ওয়াইফাই কাস্টমার"}</h2>
+            <h2 className="text-xl font-bold">
+              {initial ? "তথ্য বদলান" : service === "wifi" ? "নতুন ওয়াইফাই কাস্টমার" : "নতুন ডিশ লাইন কাস্টমার"}
+            </h2>
             <button
               onClick={onClose}
               aria-label="বন্ধ করুন"
@@ -117,6 +149,18 @@ export function CustomerForm({
           </div>
 
           <div className="space-y-4 mt-4">
+            <div>
+              <p className="font-semibold block mb-1.5">কোন section-এর কাস্টমার?</p>
+              <SegmentedControl
+                ariaLabel="section বাছুন — ওয়াইফাই না ডিশ লাইন"
+                value={service}
+                onChange={changeService}
+                options={[
+                  { value: "wifi", label: "WiFi", Icon: WifiIcon },
+                  { value: "dish", label: "ডিশ লাইন", Icon: DishIcon },
+                ]}
+              />
+            </div>
             <Field id="f-name" label="কাস্টমারের নাম *">
               <input id="f-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="যেমন: করিম উদ্দিন" className="field" />
             </Field>
@@ -138,19 +182,34 @@ export function CustomerForm({
               <Field id="f-conn" label="লাইন দেওয়ার তারিখ *" hint="১২ মাসের কার্ড এই তারিখ থেকেই শুরু হবে।">
                 <input id="f-conn" type="date" value={connectionDate} onChange={(e) => setConnectionDate(e.target.value)} className="field" />
               </Field>
-              <Field id="f-fee" label="মাসিক বিল *" hint="সবার জন্য একই — ৫০০ টাকা।">
-                <input id="f-fee" value="৫০০ টাকা" disabled aria-label="মাসিক বিল ৫০০ টাকা, সবার জন্য একই" className="field" />
+              <Field
+                id="f-fee"
+                label="মাসিক বিল (টাকা) *"
+                hint={service === "wifi" ? `ওয়াইফাই সবার জন্য ${bnMoney(SERVICE_FEES.wifi)}।` : `ডিশ লাইন সবার জন্য ${bnMoney(SERVICE_FEES.dish)}।`}
+              >
+                <input
+                  id="f-fee"
+                  value={fee}
+                  onChange={(e) => setFee(e.target.value)}
+                  inputMode="numeric"
+                  aria-label="মাসিক বিল টাকায়"
+                  className="field"
+                />
               </Field>
             </div>
-            <Field id="f-pkg" label="প্যাকেজ / স্পিড (মনে রাখার জন্য)">
-              <input id="f-pkg" value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder="যেমন: 10 Mbps" className="field" />
-            </Field>
+            {service === "wifi" && (
+              <Field id="f-pkg" label="প্যাকেজ / স্পিড (মনে রাখার জন্য)">
+                <input id="f-pkg" value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder="যেমন: 10 Mbps" className="field" />
+              </Field>
+            )}
 
-            <p className="font-bold pt-2 flex items-center gap-2">
-              <RouterIcon className="w-5.5 h-5.5 text-[var(--accent)]" />
-              রাউটারের তথ্য
-            </p>
-            <div className="grid grid-cols-2 gap-3">
+            {service === "wifi" && (
+              <>
+                <p className="font-bold pt-2 flex items-center gap-2">
+                  <RouterIcon className="w-5.5 h-5.5 text-[var(--accent)]" />
+                  রাউটারের তথ্য
+                </p>
+                <div className="grid grid-cols-2 gap-3">
               <Field id="f-wifi" label="WiFi নাম (SSID)">
                 <input id="f-wifi" value={wifiName} onChange={(e) => setWifiName(e.target.value)} className="field" />
               </Field>
@@ -175,7 +234,9 @@ export function CustomerForm({
               <Field id="f-pppoepass" label="PPPoE পাসওয়ার্ড">
                 <input id="f-pppoepass" value={pppoePass} onChange={(e) => setPppoePass(e.target.value)} className="field" />
               </Field>
-            </div>
+                </div>
+              </>
+            )}
             <Field id="f-notes" label="নোট">
               <input id="f-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="field" />
             </Field>

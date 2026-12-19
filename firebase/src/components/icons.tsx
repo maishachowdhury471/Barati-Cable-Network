@@ -81,6 +81,16 @@ export const WifiOffIcon = base(
   </>,
 );
 
+export const DishIcon = base(
+  <>
+    <path d="M4 10a7.31 7.31 0 0 0 10 10Z" />
+    <path d="m9 15 3-3" />
+    <circle cx="12.6" cy="11.4" r="1.2" fill="currentColor" stroke="none" />
+    <path d="M17 13a6 6 0 0 0-6-6" />
+    <path d="M21 13A10 10 0 0 0 11 3" />
+  </>,
+);
+
 export const SearchIcon = base(
   <>
     <circle cx="11" cy="11" r="7" />

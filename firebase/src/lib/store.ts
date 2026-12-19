@@ -21,8 +21,16 @@ import { periodForCycle } from "./bangla";
 
 export const MONTHLY_FEE = 500;
 
+/** দুটো আলাদা section: ওয়াইফাই লাইন আর ডিশ লাইন। */
+export type Service = "wifi" | "dish";
+
+/** section অনুযায়ী স্বাভাবিক মাসিক বিল (ফর্মে বদলানো যায়)। */
+export const SERVICE_FEES: Record<Service, number> = { wifi: 500, dish: 150 };
+
 export interface Customer {
   id: string;
+  service: Service;
+  monthlyFee: number;
   name: string;
   mobile: string;
   address: string;
@@ -56,6 +64,8 @@ export interface Payment {
 }
 
 export interface CustomerInput {
+  service: Service;
+  monthlyFee: number;
   name: string;
   mobile: string;
   address: string;
@@ -79,8 +89,13 @@ const paymentsCol = collection(db, "payments");
 
 function toCustomer(id: string, data: Record<string, unknown>): Customer {
   const s = (v: unknown) => (typeof v === "string" ? v : "");
+  // পুরনো ডকুমেন্টে service/monthlyFee নেই — সেগুলো সব ওয়াইফাই, বিল ৫০০ টাকা।
+  const service: Service = data.service === "dish" ? "dish" : "wifi";
+  const storedFee = typeof data.monthlyFee === "number" && data.monthlyFee > 0 ? data.monthlyFee : null;
   return {
     id,
+    service,
+    monthlyFee: storedFee ?? SERVICE_FEES[service],
     name: s(data.name),
     mobile: s(data.mobile),
     address: s(data.address),
@@ -192,7 +207,7 @@ export async function togglePayment(
     cycleIndex,
     periodStart: period.start,
     periodEnd: period.end,
-    amount: MONTHLY_FEE,
+    amount: customer.monthlyFee,
     paidDate,
     method: method || "নগদ",
     createdAt: serverTimestamp(),

@@ -11,6 +11,7 @@ import { RoutersTab } from "./components/RoutersTab";
 import {
   BellIcon,
   BookIcon,
+  DishIcon,
   HomeIcon,
   LogoutIcon,
   MapPinIcon,
@@ -19,16 +20,17 @@ import {
   WifiIcon,
   type IconProps,
 } from "./components/icons";
-import { HomeSkeleton, ListSkeleton, Spinner } from "./components/ui";
+import { HomeSkeleton, ListSkeleton, SegmentedControl, Spinner } from "./components/ui";
 import { bnMoney, bnNum, todayStr } from "./lib/bangla";
 import { buildViews, summarize, type CustomerFilter } from "./lib/customerView";
 import { auth } from "./lib/firebase";
 import {
-  MONTHLY_FEE,
+  SERVICE_FEES,
   subscribeCustomers,
   subscribePayments,
   type Customer,
   type Payment,
+  type Service,
 } from "./lib/store";
 
 type Tab = "home" | "customers" | "khata" | "routers";
@@ -53,6 +55,14 @@ export function App() {
   const [confirmExit, setConfirmExit] = useState(false);
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerFilter, setCustomerFilter] = useState<CustomerFilter>("all");
+  // দুটো আলাদা section — ওয়াইফাই আর ডিশ লাইন। শেষ বাছাইটা মনে থাকে।
+  const [section, setSection] = useState<Service>(() => {
+    try {
+      return localStorage.getItem("bcn-section") === "dish" ? "dish" : "wifi";
+    } catch {
+      return "wifi";
+    }
+  });
   const disarmExitTrap = useRef(false);
   const exitTrapPushed = useRef(false);
   const today = useMemo(() => todayStr(), []);
@@ -90,8 +100,30 @@ export function App() {
   }, [user]);
 
   const views = useMemo(() => buildViews(customers, payments, today), [customers, payments, today]);
-  const summary = useMemo(() => summarize(views, payments), [views, payments]);
-  const dueCount = summary.dueViews.length;
+  // সব হিসাব চলতি section ধরে; বেলের বকেয়া আর হোমের মিলিত লাইন দুই section মিলিয়ে।
+  const sectionViews = useMemo(() => views.filter((v) => v.service === section), [views, section]);
+  const sectionPayments = useMemo(() => {
+    const ids = new Set(sectionViews.map((v) => v.id));
+    return payments.filter((p) => ids.has(p.customerId));
+  }, [payments, sectionViews]);
+  const summary = useMemo(() => summarize(sectionViews, sectionPayments), [sectionViews, sectionPayments]);
+  const combinedSummary = useMemo(() => summarize(views, payments), [views, payments]);
+  const dueCount = combinedSummary.dueViews.length;
+  const wifiCount = useMemo(() => views.filter((v) => v.service === "wifi").length, [views]);
+  const dishCount = views.length - wifiCount;
+
+  const switchSection = (next: Service) => {
+    setSection(next);
+    try {
+      localStorage.setItem("bcn-section", next);
+    } catch {
+      /* মনে রাখা না গেলেও অ্যাপ চলবে */
+    }
+    // রাউটার ট্যাব শুধু ওয়াইফাই section-এ — ডিশে গেলে হোমে নামতে হবে।
+    if (next === "dish" && tab === "routers") setTab("home");
+    setCustomerQuery("");
+    setCustomerFilter("all");
+  };
 
   if (!authReady) {
     return (
@@ -125,8 +157,13 @@ export function App() {
           <CustomerForm
             initial={editing}
             today={today}
+            defaultService={section}
             onClose={() => { setShowForm(false); setEditing(null); }}
-            onSaved={() => { setShowForm(false); setEditing(null); }}
+            onSaved={(_id, savedService) => {
+              setShowForm(false);
+              setEditing(null);
+              if (savedService !== section) switchSection(savedService);
+            }}
           />
         )}
       </>
@@ -144,7 +181,7 @@ export function App() {
             <h1 className="text-xl font-bold leading-tight truncate">বরাটি কেবল নেটওয়ার্ক</h1>
             <p className="flex items-center gap-1 text-sm text-[var(--dim)] leading-tight truncate">
               <MapPinIcon className="w-4 h-4 shrink-0 text-[var(--accent)]" />
-              শুধু ওয়াইফাই কাস্টমার • সবার বিল মাসে {bnMoney(MONTHLY_FEE)} • কার্ড লাইন দেওয়ার তারিখ থেকে ১২ মাস
+              ওয়াইফাই মাসে {bnMoney(SERVICE_FEES.wifi)} • ডিশ লাইন মাসে {bnMoney(SERVICE_FEES.dish)} • কার্ড লাইন দেওয়ার তারিখ থেকে ১২ মাস
             </p>
           </div>
           <button
@@ -189,12 +226,25 @@ export function App() {
       )}
 
       <main className="px-4 max-w-3xl mx-auto pt-4">
+        <div className="mb-4">
+          <SegmentedControl
+            ariaLabel="section বাছুন — ওয়াইফাই না ডিশ লাইন"
+            value={section}
+            onChange={switchSection}
+            options={[
+              { value: "wifi", label: "WiFi", Icon: WifiIcon, count: wifiCount },
+              { value: "dish", label: "ডিশ লাইন", Icon: DishIcon, count: dishCount },
+            ]}
+          />
+        </div>
         {!dataReady && (tab === "home" ? <HomeSkeleton /> : <ListSkeleton />)}
         {dataReady && (
-          <div key={tab} className="page-in">
+          <div key={`${section}-${tab}`} className="page-in">
             {tab === "home" && (
               <HomeTab
+                section={section}
                 summary={summary}
+                combined={combinedSummary}
                 query={customerQuery}
                 onQueryChange={setCustomerQuery}
                 onSearchSubmit={() => setTab("customers")}
@@ -202,12 +252,15 @@ export function App() {
                 onGoCustomers={goCustomers}
                 onGoKhata={() => setTab("khata")}
                 onGoRouters={() => setTab("routers")}
+                onSwitchSection={switchSection}
                 onAddCustomer={openAddForm}
               />
             )}
             {tab === "customers" && (
               <CustomersTab
-                views={views}
+                key={section}
+                section={section}
+                views={sectionViews}
                 query={customerQuery}
                 onQueryChange={setCustomerQuery}
                 filter={customerFilter}
@@ -217,10 +270,10 @@ export function App() {
               />
             )}
             {tab === "khata" && (
-              <KhataTab views={views} payments={payments} onOpenCustomer={setSelectedId} />
+              <KhataTab section={section} views={sectionViews} payments={sectionPayments} onOpenCustomer={setSelectedId} />
             )}
-            {tab === "routers" && (
-              <RoutersTab views={views} onOpenCustomer={setSelectedId} />
+            {tab === "routers" && section === "wifi" && (
+              <RoutersTab views={sectionViews} onOpenCustomer={setSelectedId} />
             )}
           </div>
         )}
@@ -230,8 +283,8 @@ export function App() {
         aria-label="প্রধান মেনু"
         className="fixed bottom-0 left-0 right-0 z-20 bg-[var(--surface)]/95 backdrop-blur border-t border-[var(--border)]"
       >
-        <div className="max-w-3xl mx-auto grid grid-cols-4 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          {NAV_ITEMS.map(({ key, label, Icon }) => {
+        <div className={`max-w-3xl mx-auto grid ${section === "dish" ? "grid-cols-3" : "grid-cols-4"} px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]`}>
+          {NAV_ITEMS.filter(({ key }) => section === "wifi" || key !== "routers").map(({ key, label, Icon }) => {
             const active = tab === key;
             return (
               <button
@@ -259,8 +312,14 @@ export function App() {
         <CustomerForm
           initial={editing}
           today={today}
+          defaultService={section}
           onClose={() => { setShowForm(false); setEditing(null); }}
-          onSaved={(id) => { setShowForm(false); setEditing(null); setSelectedId(id); }}
+          onSaved={(id, savedService) => {
+            setShowForm(false);
+            setEditing(null);
+            if (savedService !== section) switchSection(savedService);
+            setSelectedId(id);
+          }}
         />
       )}
     </div>

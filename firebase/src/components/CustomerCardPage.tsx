@@ -10,7 +10,7 @@ import {
   routerUrl,
 } from "../lib/bangla";
 import type { CustomerView } from "../lib/customerView";
-import { MONTHLY_FEE, deleteCustomer, togglePayment, type Customer, type Payment } from "../lib/store";
+import { deleteCustomer, togglePayment, type Customer, type Payment } from "../lib/store";
 import {
   ArrowLeftIcon,
   CalendarIcon,
@@ -24,7 +24,7 @@ import {
   RouterIcon,
   TrashIcon,
 } from "./icons";
-import { Avatar, LineToggle, Spinner } from "./ui";
+import { Avatar, LineToggle, ServiceBadge, Spinner } from "./ui";
 
 export function CustomerCardPage({
   customer,
@@ -49,7 +49,7 @@ export function CustomerCardPage({
   const c = customer;
   const currentCycle = c ? currentCycleIndex(c.connectionDate, today) : 0;
   const paidMap = useMemo(() => new Map(payments.map((p) => [p.cycleIndex, p])), [payments]);
-  const totalPaid = payments.length * MONTHLY_FEE;
+  const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
 
   async function onTogglePay(cycleIndex: number) {
     if (!c || busy) return;
@@ -110,7 +110,10 @@ export function CustomerCardPage({
               <div className="flex items-start gap-3.5">
                 <Avatar name={c.name} className="w-14 h-14 text-2xl" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-2xl font-bold leading-tight">{c.name}</p>
+                  <p className="flex items-center gap-2 flex-wrap">
+                    <span className="text-2xl font-bold leading-tight">{c.name}</span>
+                    <ServiceBadge service={c.service} />
+                  </p>
                   <p className="flex items-center gap-1.5 text-[var(--dim)] mt-1">
                     <PhoneIcon className="w-4.5 h-4.5 shrink-0" />
                     {bnNum(c.mobile)}{c.address ? ` • ${c.address}` : ""}
@@ -127,7 +130,7 @@ export function CustomerCardPage({
               <div className="flex items-center justify-between gap-3 mt-4 pt-4 border-t border-[var(--border)]">
                 <div className="text-sm leading-relaxed">
                   <p>লাইন দেওয়া: <strong>{bnDate(c.connectionDate)}</strong></p>
-                  <p>মাসিক বিল: <strong>{bnMoney(MONTHLY_FEE)}</strong></p>
+                  <p>মাসিক বিল: <strong>{bnMoney(c.monthlyFee)}</strong></p>
                 </div>
                 <LineToggle status={c.lineStatus} customerId={c.id} large />
               </div>
@@ -140,7 +143,7 @@ export function CustomerCardPage({
                 {" • "}মোট দেওয়া: {bnNum(paidMap.size)}/১২ মাস ({bnMoney(totalPaid)})
               </p>
 
-              {(c.routerBrand || c.wifiName || c.routerIp) && (
+              {c.service === "wifi" && (c.routerBrand || c.wifiName || c.routerIp) && (
                 <div className="mt-4 pt-4 border-t border-[var(--border)] text-base space-y-1.5">
                   <p className="font-bold flex items-center gap-2">
                     <RouterIcon className="w-5.5 h-5.5 text-[var(--accent)]" />
@@ -177,6 +180,9 @@ export function CustomerCardPage({
                   {c.notes && <p className="text-[var(--dim)]">নোট: {c.notes}</p>}
                 </div>
               )}
+              {c.service === "dish" && c.notes && (
+                <p className="text-[var(--dim)] mt-4 pt-4 border-t border-[var(--border)]">নোট: {c.notes}</p>
+              )}
             </section>
 
             <section aria-label="১২ মাসের কার্ড">
@@ -201,7 +207,7 @@ export function CustomerCardPage({
                 </div>
               </div>
               <p className="text-sm text-[var(--dim)] mt-1.5 leading-relaxed">
-                যে মাসের বিল পেয়েছেন, সেই ঘরে চাপ দিলে টিক পড়বে ({bnMoney(MONTHLY_FEE)})। আবার চাপ দিলে টিক উঠে যাবে। প্রতিটা মাসের শুরু-শেষ তারিখ ঘরেই লেখা আছে।
+                যে মাসের বিল পেয়েছেন, সেই ঘরে চাপ দিলে টিক পড়বে ({bnMoney(c.monthlyFee)})। আবার চাপ দিলে টিক উঠে যাবে। প্রতিটা মাসের শুরু-শেষ তারিখ ঘরেই লেখা আছে।
               </p>
               {payError && <p className="text-[var(--red)] mt-2">{payError}</p>}
 
@@ -242,7 +248,7 @@ export function CustomerCardPage({
                         {bnDateShort(period.start)} –<br />{bnDateShort(period.end)}
                       </span>
                       <span className="block text-sm font-semibold mt-1">
-                        {paid ? `দেওয়া • ${bnMoney(MONTHLY_FEE)}` : `${bnMoney(MONTHLY_FEE)} বাকি`}
+                        {paid && p ? `দেওয়া • ${bnMoney(p.amount)}` : `${bnMoney(c.monthlyFee)} বাকি`}
                       </span>
                       {paid && p && (
                         <span className="block text-xs text-[var(--dim)] mt-0.5">

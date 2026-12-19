@@ -1,6 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { toggleLine } from "../lib/store";
-import { CheckIcon, ChevronRightIcon, SearchIcon, SlidersIcon, XIcon } from "./icons";
+import { bnNum } from "../lib/bangla";
+import { toggleLine, type Service } from "../lib/store";
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  DishIcon,
+  SearchIcon,
+  SlidersIcon,
+  WifiIcon,
+  XIcon,
+  type IconProps,
+} from "./icons";
 
 /* ------------------------------------------------------------------ */
 /* Loading primitives                                                  */
@@ -156,8 +166,7 @@ export function SearchField({
   );
 }
 
-export function StatusChip({ paid, label }: { paid: boolean; label: string }) {
-  return (
+export function StatusChip({ paid, label }: { paid: boolean; label: string }) {  return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold shrink-0 ${
         paid
@@ -167,6 +176,69 @@ export function StatusChip({ paid, label }: { paid: boolean; label: string }) {
     >
       {paid && <CheckIcon className="w-3.5 h-3.5" />}
       {label}
+    </span>
+  );
+}
+
+/**
+ * Premium segmented pill switch — same active-pill language as the
+ * bottom navigation. Used for the WiFi / ডিশ লাইন section switch and
+ * the service selector in the customer form.
+ */
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: { value: T; label: string; Icon: (props: IconProps) => ReactNode; count?: number }[];
+  value: T;
+  onChange: (value: T) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="grid grid-cols-2 gap-1 rounded-full bg-[var(--surface)] border border-[var(--border)] shadow-card p-1"
+    >
+      {options.map(({ value: v, label, Icon, count }) => {
+        const active = value === v;
+        return (
+          <button
+            key={v}
+            onClick={() => onChange(v)}
+            aria-label={label}
+            aria-pressed={active}
+            className={`flex items-center justify-center gap-2 rounded-full px-4 py-2.5 font-bold transition active:scale-[0.98] ${
+              active ? "bg-[var(--accent-light)] text-[var(--accent)]" : "text-[var(--dim)]"
+            }`}
+          >
+            <Icon className="w-5.5 h-5.5 shrink-0" />
+            <span className="leading-tight">{label}</span>
+            {count != null && (
+              <span
+                className={`min-w-6 h-6 px-1.5 rounded-full text-xs font-bold flex items-center justify-center ${
+                  active ? "bg-[var(--accent)] text-white" : "bg-[var(--surface2)] text-[var(--dim)]"
+                }`}
+              >
+                {bnNum(count)}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Small pill marking which section a customer belongs to. */
+export function ServiceBadge({ service }: { service: Service }) {
+  const isWifi = service === "wifi";
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface2)] text-[var(--dim)] px-2.5 py-1 text-xs font-bold shrink-0">
+      {isWifi ? <WifiIcon className="w-3.5 h-3.5" /> : <DishIcon className="w-3.5 h-3.5" />}
+      {isWifi ? "WiFi" : "ডিশ লাইন"}
     </span>
   );
 }

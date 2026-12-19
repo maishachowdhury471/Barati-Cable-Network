@@ -1,6 +1,6 @@
 import { bnDateShort, bnMoney, bnNum, cycleLabel } from "../lib/bangla";
 import type { CustomerFilter, CustomerView, NetworkSummary } from "../lib/customerView";
-import { MONTHLY_FEE } from "../lib/store";
+import type { Service } from "../lib/store";
 import {
   AlertCircleIcon,
   BookIcon,
@@ -8,6 +8,7 @@ import {
   CardIcon,
   CheckCircleIcon,
   ClockIcon,
+  DishIcon,
   MapPinIcon,
   PlusIcon,
   RouterIcon,
@@ -17,7 +18,7 @@ import {
   WifiOffIcon,
   type IconProps,
 } from "./icons";
-import { Avatar, EmptyState, SearchField, SectionHeader, StatusChip } from "./ui";
+import { Avatar, EmptyState, SearchField, SectionHeader, ServiceBadge, StatusChip } from "./ui";
 
 interface QuickAction {
   label: string;
@@ -26,7 +27,9 @@ interface QuickAction {
 }
 
 export function HomeTab({
+  section,
   summary,
+  combined,
   query,
   onQueryChange,
   onSearchSubmit,
@@ -34,9 +37,12 @@ export function HomeTab({
   onGoCustomers,
   onGoKhata,
   onGoRouters,
+  onSwitchSection,
   onAddCustomer,
 }: {
+  section: Service;
   summary: NetworkSummary;
+  combined: NetworkSummary;
   query: string;
   onQueryChange: (value: string) => void;
   onSearchSubmit: () => void;
@@ -44,6 +50,7 @@ export function HomeTab({
   onGoCustomers: (filter: CustomerFilter) => void;
   onGoKhata: () => void;
   onGoRouters: () => void;
+  onSwitchSection: (section: Service) => void;
   onAddCustomer: () => void;
 }) {
   const {
@@ -59,20 +66,27 @@ export function HomeTab({
   const inCycle = paidCurrentCount + dueViews.length;
   const collectedPercent = inCycle > 0 ? Math.round((paidCurrentCount / inCycle) * 100) : 0;
 
+  const isWifi = section === "wifi";
+  const sectionLabel = isWifi ? "ওয়াইফাই" : "ডিশ লাইন";
+  const SectionIcon = isWifi ? WifiIcon : DishIcon;
+
   const quickActions: QuickAction[] = [
     { label: "কাস্টমার", Icon: UsersIcon, onTap: () => onGoCustomers("all") },
     { label: "বিল বাকি", Icon: ClockIcon, onTap: () => onGoCustomers("due") },
     { label: "বিল দিয়েছে", Icon: CheckCircleIcon, onTap: () => onGoCustomers("paid") },
-    { label: "লাইন চালু", Icon: WifiIcon, onTap: () => onGoCustomers("on") },
+    { label: "লাইন চালু", Icon: SectionIcon, onTap: () => onGoCustomers("on") },
     { label: "লাইন বন্ধ", Icon: WifiOffIcon, onTap: () => onGoCustomers("off") },
     { label: "খাতা", Icon: BookIcon, onTap: onGoKhata },
-    { label: "রাউটার", Icon: RouterIcon, onTap: onGoRouters },
+    // রাউটার শুধু ওয়াইফাই section-এ; ডিশে ওই জায়গায় ওয়াইফাই section-এ যাওয়ার টাইল।
+    isWifi
+      ? { label: "রাউটার", Icon: RouterIcon, onTap: onGoRouters }
+      : { label: "WiFi দেখুন", Icon: WifiIcon, onTap: () => onSwitchSection("wifi") },
     { label: "নতুন কাস্টমার", Icon: UserPlusIcon, onTap: onAddCustomer },
   ];
 
   const stats = [
     { label: "মোট কাস্টমার", value: bnNum(totalCustomers), Icon: UsersIcon },
-    { label: "লাইন চালু", value: bnNum(lineOn), Icon: WifiIcon },
+    { label: "লাইন চালু", value: bnNum(lineOn), Icon: SectionIcon },
     { label: "এই মাসে সংগ্রহ", value: bnMoney(collectedCurrentCycle), Icon: CardIcon },
     { label: "বকেয়া", value: bnNum(dueViews.length), Icon: AlertCircleIcon },
   ];
@@ -91,9 +105,13 @@ export function HomeTab({
 
       {/* Hero summary banner */}
       <section aria-label="এই মাসের হিসাব" className="hero-gradient relative overflow-hidden rounded-3xl text-white p-5 shadow-lift">
-        <WifiIcon className="w-56 h-56 absolute -right-8 -top-8 text-white/10" />
+        <SectionIcon className="w-56 h-56 absolute -right-8 -top-8 text-white/10" />
         <div className="relative">
-          <p className="text-base text-white/85">চলতি মাসে আদায় হয়েছে</p>
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold">
+            <SectionIcon className="w-4 h-4" />
+            {sectionLabel} section • মোট লাইন {bnNum(totalCustomers)}টি
+          </p>
+          <p className="text-base text-white/85 mt-3">{sectionLabel} — চলতি মাসে আদায় হয়েছে</p>
           <p className="text-4xl font-bold mt-1 leading-tight">{bnMoney(collectedCurrentCycle)}</p>
           <p className="text-sm text-white/85 mt-1.5">
             {bnNum(paidCurrentCount)} জন বিল দিয়েছেন • মোট আদায় (সব মাস) {bnMoney(totalCollectedAll)}
@@ -112,6 +130,10 @@ export function HomeTab({
           </p>
           <p className="text-sm text-white/80 mt-0.5">
             প্রত্যেকের চলতি মাস তার লাইন দেওয়ার তারিখ ধরে গোনা হয়।
+          </p>
+          <p className="mt-3 rounded-2xl bg-white/10 px-3.5 py-2.5 text-sm leading-relaxed">
+            দুই section মিলিয়ে চলতি মাসে সংগ্রহ <strong>{bnMoney(combined.collectedCurrentCycle)}</strong>
+            {" • "}বকেয়া <strong>{bnNum(combined.dueViews.length)} জন — {bnMoney(combined.dueAmount)}</strong>
           </p>
 
           <div className="flex gap-2.5 mt-5">
@@ -155,13 +177,19 @@ export function HomeTab({
 
       {/* Due customers */}
       <section aria-label="যাদের বিল বাকি">
-        <SectionHeader title="যাদের চলতি মাসের বিল বাকি" actionLabel="সব দেখুন" onAction={onGoKhata} />
+        <SectionHeader title={`${sectionLabel} — যাদের চলতি মাসের বিল বাকি`} actionLabel="সব দেখুন" onAction={onGoKhata} />
         {dueViews.length === 0 ? (
           <div className="mt-3">
             <EmptyState
               icon={<CheckCircleIcon className="w-7 h-7" />}
               title="কারো বিল বাকি নেই"
-              hint="কাস্টমার যোগ করলে এখানে হিসাব দেখা যাবে।"
+              hint={
+                totalCustomers === 0
+                  ? isWifi
+                    ? "ওয়াইফাই কাস্টমার যোগ করলে এখানে হিসাব দেখা যাবে।"
+                    : "ডিশ লাইন কাস্টমার যোগ করলে এখানে হিসাব দেখা যাবে।"
+                  : "এই section-এর সবার চলতি মাসের বিল দেওয়া হয়ে গেছে।"
+              }
             />
           </div>
         ) : (
@@ -213,7 +241,10 @@ function DueCard({ customer: c, onOpen }: { customer: CustomerView; onOpen: () =
           <span className="block font-bold text-lg leading-tight truncate">{c.name}</span>
           <span className="block text-sm text-[var(--dim)] mt-0.5">{bnNum(c.mobile)}</span>
         </span>
-        <StatusChip paid={false} label="বিল বাকি" />
+        <span className="flex flex-col items-end gap-1.5 shrink-0">
+          <StatusChip paid={false} label="বিল বাকি" />
+          <ServiceBadge service={c.service} />
+        </span>
       </span>
       {(c.gram || c.para) && (
         <span className="flex items-center gap-1.5 text-sm text-[var(--dim)] mt-3">
@@ -226,7 +257,7 @@ function DueCard({ customer: c, onOpen }: { customer: CustomerView; onOpen: () =
         {cycleLabel(c.currentCycle)}: {bnDateShort(c.currentPeriodStart)} – {bnDateShort(c.currentPeriodEnd)}
       </span>
       <span className="flex items-center justify-between mt-4 pt-3 border-t border-[var(--border)]">
-        <span className="font-bold text-lg">{bnMoney(MONTHLY_FEE)}</span>
+        <span className="font-bold text-lg">{bnMoney(c.monthlyFee)}</span>
         <span className="inline-flex items-center rounded-full bg-[var(--accent)] text-white font-bold px-4 py-2 text-sm">
           কার্ড দেখুন
         </span>

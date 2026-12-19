@@ -1,19 +1,22 @@
 import { useMemo } from "react";
 import { bnDate, bnDateShort, bnMoney, bnNum, cycleLabel } from "../lib/bangla";
 import type { CustomerView } from "../lib/customerView";
-import { MONTHLY_FEE, type Payment } from "../lib/store";
+import type { Payment, Service } from "../lib/store";
 import { BookIcon, CalendarIcon, CardIcon, CheckCircleIcon, ClockIcon } from "./icons";
-import { Avatar, EmptyState, SectionHeader } from "./ui";
+import { Avatar, EmptyState, SectionHeader, ServiceBadge } from "./ui";
 
 export function KhataTab({
+  section,
   views,
   payments,
   onOpenCustomer,
 }: {
+  section: Service;
   views: CustomerView[];
   payments: Payment[];
   onOpenCustomer: (id: string) => void;
 }) {
+  const sectionLabel = section === "wifi" ? "ওয়াইফাই" : "ডিশ লাইন";
   const dueRows = useMemo(() => {
     const rows = views
       .filter((c) => c.currentCycle >= 1 && c.currentCycle <= 12 && !c.paidCurrentCycle)
@@ -21,6 +24,8 @@ export function KhataTab({
         customerId: c.id,
         name: c.name,
         mobile: c.mobile,
+        service: c.service,
+        monthlyFee: c.monthlyFee,
         currentCycle: c.currentCycle,
         periodStart: c.currentPeriodStart ?? "",
         periodEnd: c.currentPeriodEnd ?? "",
@@ -36,10 +41,12 @@ export function KhataTab({
       ...p,
       name: byId.get(p.customerId)?.name ?? "—",
       mobile: byId.get(p.customerId)?.mobile ?? "",
+      service: byId.get(p.customerId)?.service ?? section,
     }));
-  }, [payments, views]);
+  }, [payments, views, section]);
 
   const totalCollectedAll = payments.reduce((sum, p) => sum + p.amount, 0);
+  const totalDue = dueRows.reduce((sum, r) => sum + r.monthlyFee, 0);
 
   return (
     <div className="space-y-6">
@@ -47,23 +54,23 @@ export function KhataTab({
         <div className="hero-gradient rounded-3xl text-white p-5 shadow-lift relative overflow-hidden">
           <CardIcon className="w-24 h-24 absolute -right-4 -bottom-4 text-white/10" />
           <div className="relative">
-            <p className="text-sm text-white/85">সব মিলিয়ে আদায়</p>
+            <p className="text-sm text-white/85">{sectionLabel} — সব মিলিয়ে আদায়</p>
             <p className="text-3xl font-bold mt-1 leading-tight">{bnMoney(totalCollectedAll)}</p>
           </div>
         </div>
         <div className="card !rounded-3xl p-5 relative overflow-hidden">
           <ClockIcon className="w-24 h-24 absolute -right-4 -bottom-4 text-[var(--amber)]/10" />
           <div className="relative">
-            <p className="text-sm text-[var(--dim)]">চলতি মাসে বাকি</p>
+            <p className="text-sm text-[var(--dim)]">{sectionLabel} — চলতি মাসে বাকি</p>
             <p className="text-3xl font-bold mt-1 leading-tight text-[var(--amber)]">
-              {bnMoney(dueRows.length * MONTHLY_FEE)}
+              {bnMoney(totalDue)}
             </p>
           </div>
         </div>
       </section>
 
       <section aria-label="বকেয়া তালিকা">
-        <SectionHeader title="বকেয়া — চলতি মাসের বিল বাকি যাদের" />
+        <SectionHeader title={`${sectionLabel} — বকেয়া, চলতি মাসের বিল বাকি যাদের`} />
         {dueRows.length === 0 ? (
           <div className="mt-3">
             <EmptyState icon={<CheckCircleIcon className="w-7 h-7" />} title="কারো চলতি মাসের বিল বাকি নেই" />
@@ -79,14 +86,17 @@ export function KhataTab({
               >
                 <Avatar name={r.name} />
                 <span className="flex-1 min-w-0">
-                  <span className="block font-bold text-lg leading-tight truncate">{r.name}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="font-bold text-lg leading-tight truncate">{r.name}</span>
+                    <ServiceBadge service={r.service} />
+                  </span>
                   <span className="flex items-center gap-1.5 text-sm text-[var(--dim)] mt-0.5">
                     <CalendarIcon className="w-4 h-4 shrink-0" />
                     {bnNum(r.mobile)} • {cycleLabel(r.currentCycle)}: {bnDate(r.periodStart)} – {bnDate(r.periodEnd)}
                   </span>
                 </span>
                 <span className="rounded-full bg-[var(--amber-light)] text-[var(--amber)] font-bold px-3 py-1.5 shrink-0">
-                  {bnMoney(MONTHLY_FEE)} বাকি
+                  {bnMoney(r.monthlyFee)} বাকি
                 </span>
               </button>
             ))}
@@ -117,8 +127,11 @@ export function KhataTab({
                   <CheckCircleIcon className="w-6 h-6" />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block font-bold leading-tight truncate">
-                    {p.name} — {cycleLabel(p.cycleIndex)}
+                  <span className="flex items-center gap-2">
+                    <span className="font-bold leading-tight truncate">
+                      {p.name} — {cycleLabel(p.cycleIndex)}
+                    </span>
+                    <ServiceBadge service={p.service} />
                   </span>
                   <span className="block text-sm text-[var(--dim)] mt-0.5">
                     {p.periodStart ? `${bnDateShort(p.periodStart)} – ${bnDateShort(p.periodEnd)}` : ""} • দেওয়া: {bnDate(p.paidDate)} • {p.method}

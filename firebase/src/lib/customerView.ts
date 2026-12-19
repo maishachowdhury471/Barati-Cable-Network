@@ -1,5 +1,5 @@
 import { currentCycleIndex, periodForCycle } from "./bangla";
-import { MONTHLY_FEE, type Customer, type Payment } from "./store";
+import type { Customer, Payment } from "./store";
 
 /**
  * A customer joined with their billing-cycle state for "today".
@@ -63,8 +63,11 @@ export function summarize(views: CustomerView[], payments: Payment[]): NetworkSu
     lineOff: views.filter((c) => c.lineStatus === "off").length,
     paidCurrentCount,
     dueViews,
-    collectedCurrentCycle: paidCurrentCount * MONTHLY_FEE,
-    dueAmount: dueViews.length * MONTHLY_FEE,
+    // প্রত্যেকের নিজের মাসিক বিল ধরে হিসাব (ওয়াইফাই ৫০০, ডিশ ১৫০)।
+    collectedCurrentCycle: inCurrentCycle
+      .filter((c) => c.paidCurrentCycle)
+      .reduce((sum, c) => sum + c.monthlyFee, 0),
+    dueAmount: dueViews.reduce((sum, c) => sum + c.monthlyFee, 0),
     totalCollectedAll: payments.reduce((sum, p) => sum + p.amount, 0),
   };
 }

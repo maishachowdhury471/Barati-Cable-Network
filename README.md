@@ -1,15 +1,17 @@
-# Barati Cable Network — WiFi Digital Khata
+# Barati Cable Network — WiFi + Dish Line Digital Khata
 
 A premium, installable web app (PWA) that digitizes the hand-written ledger of a
-village WiFi provider in Bangladesh. The owner keeps every customer's 12-month
-billing card, monthly collection, dues and router details in one place.
+village WiFi and dish-line provider in Bangladesh. The owner keeps every
+customer's 12-month billing card, monthly collection, dues and router details
+in one place, in two separate sections: **WiFi** and **Dish line**.
 
 **Live app:** https://bcn-barati-cable-network.web.app
 
 ## Business rules (fixed)
 
-- WiFi customers only. Dishline is out of scope.
-- One flat fee for everyone: **500 BDT per month**.
+- Two separate sections: WiFi lines and Dish lines. The same person may exist
+  in both as separate records.
+- Flat fees: **WiFi 500 BDT per month**, **Dish line 150 BDT per month**.
 - The 12-month card starts **on the day the line is given**, not in January.
 - Billing periods follow the real calendar, anchored to the connection day
   (line given 10 Nov → month 1 = 10 Nov–9 Dec; line given 31 Jan → the February
@@ -31,11 +33,11 @@ model, local development and deployment instructions.
 ## Design
 
 Premium green/white interface: location-style header with the full name
-**বরাটি কেবল নেটওয়ার্ক**, pill search, gradient hero banner with collection
-summary, quick-action tile grid, premium cards, bottom navigation with an
-active pill, skeleton loading and page transitions everywhere, SVG line icons
-only, dark mode included. The app icon is a six-antenna router in the app's
-green.
+**বরাটি কেবল নেটওয়ার্ক**, WiFi/Dish section switch, pill search, gradient hero
+banner with collection summary, quick-action tile grid, premium cards, bottom
+navigation with an active pill, skeleton loading and page transitions
+everywhere, SVG line icons only, dark mode included. The app icon is a
+six-antenna router in the app's green.
 
 ## Known limitation
 

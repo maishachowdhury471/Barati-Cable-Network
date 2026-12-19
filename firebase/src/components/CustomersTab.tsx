@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { bnDate, bnDateShort, bnMoney, bnNum, cycleLabel } from "../lib/bangla";
 import type { CustomerFilter, CustomerView } from "../lib/customerView";
-import { MONTHLY_FEE } from "../lib/store";
-import { MapPinIcon, PhoneIcon, PlusIcon, UsersIcon, WifiIcon } from "./icons";
-import { Avatar, EmptyState, LineToggle, SearchField, StatusChip } from "./ui";
+import { SERVICE_FEES, type Service } from "../lib/store";
+import { DishIcon, MapPinIcon, PhoneIcon, PlusIcon, UsersIcon, WifiIcon } from "./icons";
+import { Avatar, EmptyState, LineToggle, SearchField, ServiceBadge, StatusChip } from "./ui";
 
 const FILTERS: [CustomerFilter, string][] = [
   ["all", "সবাই"],
@@ -14,6 +14,7 @@ const FILTERS: [CustomerFilter, string][] = [
 ];
 
 export function CustomersTab({
+  section,
   views,
   query,
   onQueryChange,
@@ -22,6 +23,7 @@ export function CustomersTab({
   onOpenCustomer,
   onAdd,
 }: {
+  section: Service;
   views: CustomerView[];
   query: string;
   onQueryChange: (value: string) => void;
@@ -137,8 +139,20 @@ export function CustomersTab({
       {list.length === 0 && (
         <EmptyState
           icon={<UsersIcon className="w-7 h-7" />}
-          title="এখানে কোনো কাস্টমার নেই"
-          hint="উপরে “+ নতুন” চেপে প্রথম ওয়াইফাই কাস্টমার যোগ করুন। শুধু ওয়াইফাই — ডিশলাইন এখানে রাখা হবে না।"
+          title={
+            views.length === 0
+              ? section === "wifi"
+                ? "এখানে কোনো ওয়াইফাই কাস্টমার নেই"
+                : "এখানে কোনো ডিশ লাইন কাস্টমার নেই"
+              : "এই খোঁজে কোনো কাস্টমার পাওয়া যায়নি"
+          }
+          hint={
+            views.length === 0
+              ? section === "wifi"
+                ? `উপরে “+ নতুন” চেপে প্রথম ওয়াইফাই কাস্টমার যোগ করুন। মাসিক বিল ${bnMoney(SERVICE_FEES.wifi)}।`
+                : `উপরে “+ নতুন” চেপে প্রথম ডিশ লাইন কাস্টমার যোগ করুন। মাসিক বিল ${bnMoney(SERVICE_FEES.dish)}।`
+              : "নাম, মোবাইল, গ্রাম বা পাড়া বদলে আবার খুঁজুন।"
+          }
         />
       )}
 
@@ -179,16 +193,28 @@ function CustomerCard({ customer: c, onOpen }: { customer: CustomerView; onOpen:
                   : "১২ মাসের কার্ড শেষ"}
             </span>
           </span>
-          <StatusChip
-            paid={c.paidCurrentCycle}
-            label={inCycle ? (c.paidCurrentCycle ? "বিল দেওয়া" : "বিল বাকি") : `${bnNum(c.paidCyclesCount)}/১২ মাস দেওয়া`}
-          />
+          <span className="flex flex-col items-end gap-1.5 shrink-0">
+            <StatusChip
+              paid={c.paidCurrentCycle}
+              label={inCycle ? (c.paidCurrentCycle ? "বিল দেওয়া" : "বিল বাকি") : `${bnNum(c.paidCyclesCount)}/১২ মাস দেওয়া`}
+            />
+            <ServiceBadge service={c.service} />
+          </span>
         </span>
       </button>
       <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-[var(--border)]">
         <span className="flex items-center gap-1.5 text-sm text-[var(--dim)] min-w-0">
-          <WifiIcon className="w-4.5 h-4.5 shrink-0" />
-          <span className="truncate">{c.wifiName ? `WiFi: ${c.wifiName}` : "WiFi নাম দেওয়া হয়নি"} • বিল {bnMoney(MONTHLY_FEE)}</span>
+          {c.service === "wifi" ? (
+            <>
+              <WifiIcon className="w-4.5 h-4.5 shrink-0" />
+              <span className="truncate">{c.wifiName ? `WiFi: ${c.wifiName}` : "WiFi নাম দেওয়া হয়নি"} • বিল {bnMoney(c.monthlyFee)}</span>
+            </>
+          ) : (
+            <>
+              <DishIcon className="w-4.5 h-4.5 shrink-0" />
+              <span className="truncate">ডিশ লাইন • বিল {bnMoney(c.monthlyFee)}</span>
+            </>
+          )}
         </span>
         <LineToggle status={c.lineStatus} customerId={c.id} />
       </div>
