@@ -16,7 +16,6 @@ export function KhataTab({
   payments: Payment[];
   onOpenCustomer: (id: string) => void;
 }) {
-  const sectionLabel = section === "wifi" ? "ওয়াইফাই" : "ডিশ লাইন";
   const dueRows = useMemo(() => {
     const rows = views
       .filter((c) => c.currentCycle >= 1 && c.currentCycle <= 12 && !c.paidCurrentCycle)
@@ -67,14 +66,14 @@ export function KhataTab({
         <div className="hero-gradient rounded-3xl text-white p-5 shadow-lift relative overflow-hidden">
           <CardIcon className="w-24 h-24 absolute -right-4 -bottom-4 text-white/10" />
           <div className="relative">
-            <p className="text-sm text-white/85">{sectionLabel} — সব মিলিয়ে আদায়</p>
+            <p className="text-sm text-white/85">সব মিলিয়ে আদায়</p>
             <p className="text-3xl font-bold mt-1 leading-tight">{bnMoney(totalCollectedAll)}</p>
           </div>
         </div>
         <div className="card !rounded-3xl p-5 relative overflow-hidden">
           <ClockIcon className="w-24 h-24 absolute -right-4 -bottom-4 text-[var(--amber)]/10" />
           <div className="relative">
-            <p className="text-sm text-[var(--dim)]">{sectionLabel} — চলতি মাসে বাকি</p>
+            <p className="text-sm text-[var(--dim)]">চলতি মাসে বাকি</p>
             <p className="text-3xl font-bold mt-1 leading-tight text-[var(--amber)]">
               {bnMoney(totalDue)}
             </p>
@@ -83,10 +82,10 @@ export function KhataTab({
       </section>
 
       <section aria-label="বকেয়া তালিকা">
-        <SectionHeader title={`${sectionLabel} — বকেয়া, চলতি মাসের বিল বাকি যাদের`} />
+        <SectionHeader title="বকেয়া" />
         {dueRows.length === 0 ? (
           <div className="mt-3">
-            <EmptyState icon={<CheckCircleIcon className="w-7 h-7" />} title="কারো চলতি মাসের বিল বাকি নেই" />
+            <EmptyState icon={<CheckCircleIcon className="w-7 h-7" />} title="কারো বিল বাকি নেই" />
           </div>
         ) : (
           <div className="space-y-3 mt-3">
@@ -128,8 +127,7 @@ export function KhataTab({
           <div className="mt-3">
             <EmptyState
               icon={<BookIcon className="w-7 h-7" />}
-              title="এখনো কোনো বিল নেওয়া হয়নি"
-              hint="কাস্টমারের কার্ডে মাসে টিক দিলে এখানে আসবে।"
+              title="কোনো আদায় নেই"
             />
           </div>
         ) : (

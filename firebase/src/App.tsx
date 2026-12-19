@@ -14,18 +14,16 @@ import {
   DishIcon,
   HomeIcon,
   LogoutIcon,
-  MapPinIcon,
   RouterIcon,
   UsersIcon,
   WifiIcon,
   type IconProps,
 } from "./components/icons";
 import { HomeSkeleton, ListSkeleton, SegmentedControl, Spinner } from "./components/ui";
-import { bnMoney, bnNum, todayStr } from "./lib/bangla";
+import { bnNum, todayStr } from "./lib/bangla";
 import { buildViews, resolvePayments, summarize, type CustomerFilter } from "./lib/customerView";
 import { auth } from "./lib/firebase";
 import {
-  SERVICE_FEES,
   subscribeCustomers,
   subscribePayments,
   type Customer,
@@ -149,7 +147,6 @@ export function App() {
         </div>
         <p className="text-2xl font-bold text-center">বরাটি কেবল নেটওয়ার্ক</p>
         <Spinner className="w-7 h-7 text-[var(--accent)]" />
-        <p className="text-[var(--dim)] -mt-2">লোড হচ্ছে…</p>
       </div>
     );
   }
@@ -208,10 +205,6 @@ export function App() {
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold leading-tight truncate">বরাটি কেবল নেটওয়ার্ক</h1>
-            <p className="flex items-center gap-1 text-sm text-[var(--dim)] leading-tight truncate">
-              <MapPinIcon className="w-4 h-4 shrink-0 text-[var(--accent)]" />
-              ওয়াইফাই মাসে {bnMoney(SERVICE_FEES.wifi)} • ডিশ লাইন মাসে {bnMoney(SERVICE_FEES.dish)} • কার্ড লাইন দেওয়ার তারিখ থেকে ১২ মাস
-            </p>
           </div>
           <button
             onClick={() => setTab("khata")}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { bnDate, bnDateShort, bnMoney, bnNum, cycleLabel } from "../lib/bangla";
 import type { CustomerFilter, CustomerView } from "../lib/customerView";
-import { SERVICE_FEES, type Service } from "../lib/store";
+import type { Service } from "../lib/store";
 import { DishIcon, MapPinIcon, PhoneIcon, PlusIcon, UsersIcon, WifiIcon } from "./icons";
 import { Avatar, EmptyState, LineToggle, SearchField, ServiceBadges, StatusChip } from "./ui";
 
@@ -14,7 +14,6 @@ const FILTERS: [CustomerFilter, string][] = [
 ];
 
 export function CustomersTab({
-  section,
   views,
   query,
   onQueryChange,
@@ -77,7 +76,7 @@ export function CustomersTab({
           label="কাস্টমার খুঁজুন"
           value={query}
           onChange={onQueryChange}
-          placeholder="নাম, মোবাইল, গ্রাম বা পাড়া দিয়ে খুঁজুন…"
+          placeholder="নাম / মোবাইল / গ্রাম / পাড়া"
         />
         <button
           onClick={onAdd}
@@ -141,20 +140,7 @@ export function CustomersTab({
       {list.length === 0 && (
         <EmptyState
           icon={<UsersIcon className="w-7 h-7" />}
-          title={
-            views.length === 0
-              ? section === "wifi"
-                ? "এখানে কোনো ওয়াইফাই কাস্টমার নেই"
-                : "এখানে কোনো ডিশ লাইন কাস্টমার নেই"
-              : "এই খোঁজে কোনো কাস্টমার পাওয়া যায়নি"
-          }
-          hint={
-            views.length === 0
-              ? section === "wifi"
-                ? `উপরে “+ নতুন” চেপে প্রথম ওয়াইফাই কাস্টমার যোগ করুন। মাসিক বিল ${bnMoney(SERVICE_FEES.wifi)}।`
-                : `উপরে “+ নতুন” চেপে প্রথম ডিশ লাইন কাস্টমার যোগ করুন। মাসিক বিল ${bnMoney(SERVICE_FEES.dish)}।`
-              : "নাম, মোবাইল, গ্রাম বা পাড়া বদলে আবার খুঁজুন।"
-          }
+          title={views.length === 0 ? "কোনো কাস্টমার নেই" : "কাস্টমার পাওয়া যায়নি"}
         />
       )}
 
@@ -218,7 +204,7 @@ function CustomerCard({ customer: c, onOpen }: { customer: CustomerView; onOpen:
             <>
               <WifiIcon className="w-4.5 h-4.5 shrink-0" />
               <span className="truncate">
-                {c.wifi?.wifiName ? `WiFi: ${c.wifi.wifiName}` : "WiFi নাম দেওয়া হয়নি"} • বিল {bnMoney(c.monthlyFee)}
+                {c.wifi?.wifiName ? `WiFi: ${c.wifi.wifiName} • ` : ""}বিল {bnMoney(c.monthlyFee)}
                 {c.partialCurrentCycle ? ` • বাকি ${bnMoney(c.currentDueAmount)}` : ""}
               </span>
             </>
@@ -226,7 +212,7 @@ function CustomerCard({ customer: c, onOpen }: { customer: CustomerView; onOpen:
             <>
               <DishIcon className="w-4.5 h-4.5 shrink-0" />
               <span className="truncate">
-                ডিশ লাইন • বিল {bnMoney(c.monthlyFee)}
+                বিল {bnMoney(c.monthlyFee)}
                 {c.partialCurrentCycle ? ` • বাকি ${bnMoney(c.currentDueAmount)}` : ""}
               </span>
             </>

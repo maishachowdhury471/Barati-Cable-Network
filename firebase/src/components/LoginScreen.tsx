@@ -24,7 +24,7 @@ export function LoginScreen() {
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch {
-      setError("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে, আবার চেষ্টা করুন");
+      setError("ইমেইল বা পাসওয়ার্ড ভুল");
     } finally {
       setBusy(false);
     }
@@ -54,7 +54,7 @@ export function LoginScreen() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="আপনার ইমেইল"
+                  placeholder="ইমেইল"
                   autoComplete="email"
                   className="field !pl-11"
                 />

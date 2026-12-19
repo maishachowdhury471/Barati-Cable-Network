@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { bnMoney, parseBnAmount } from "../lib/bangla";
+import { parseBnAmount } from "../lib/bangla";
 import { serviceRemovalBlock } from "../lib/customerView";
 import {
   SERVICE_FEES,
@@ -17,19 +17,16 @@ import { Spinner } from "./ui";
 function Field({
   id,
   label,
-  hint,
   children,
 }: {
   id: string;
   label: string;
-  hint?: string;
   children: ReactNode;
 }) {
   return (
     <div>
       <label htmlFor={id} className="font-semibold block mb-1.5">{label}</label>
       {children}
-      {hint && <p className="text-xs text-[var(--dim)] mt-1">{hint}</p>}
     </div>
   );
 }
@@ -116,14 +113,14 @@ export function CustomerForm({
     if (!gram.trim()) { setError("গ্রামের নাম লিখুন"); return; }
     if (!para.trim()) { setError("পাড়ার নাম লিখুন"); return; }
     if (!hasWifi && !hasDish) {
-      setError("কমপক্ষে একটা সার্ভিস বাছুন — WiFi, ডিশ লাইন, বা দুটোই");
+      setError("কমপক্ষে একটা সার্ভিস বাছুন");
       return;
     }
 
     let wifiFeeAmount = 0;
     let wifiConnFeeAmount = 0;
     if (hasWifi) {
-      if (!wifiDate) { setError("WiFi লাইন দেওয়ার তারিখ দিন — কার্ড এই তারিখ থেকে শুরু হবে"); return; }
+      if (!wifiDate) { setError("WiFi লাইন দেওয়ার তারিখ দিন"); return; }
       wifiFeeAmount = parseBnAmount(wifiFee);
       if (!Number.isFinite(wifiFeeAmount) || wifiFeeAmount <= 0) {
         setError("WiFi-র সঠিক মাসিক বিল লিখুন");
@@ -131,14 +128,14 @@ export function CustomerForm({
       }
       wifiConnFeeAmount = wifiConnFee.trim() === "" ? 0 : parseBnAmount(wifiConnFee);
       if (!Number.isFinite(wifiConnFeeAmount) || wifiConnFeeAmount < 0) {
-        setError("WiFi-র সঠিক সংযোগ ফি লিখুন — না থাকলে ঘরটা খালি রাখুন");
+        setError("WiFi-র সঠিক সংযোগ ফি লিখুন");
         return;
       }
     }
     let dishFeeAmount = 0;
     let dishConnFeeAmount = 0;
     if (hasDish) {
-      if (!dishDate) { setError("ডিশ লাইন দেওয়ার তারিখ দিন — কার্ড এই তারিখ থেকে শুরু হবে"); return; }
+      if (!dishDate) { setError("ডিশ লাইন দেওয়ার তারিখ দিন"); return; }
       dishFeeAmount = parseBnAmount(dishFee);
       if (!Number.isFinite(dishFeeAmount) || dishFeeAmount <= 0) {
         setError("ডিশ লাইনের সঠিক মাসিক বিল লিখুন");
@@ -146,7 +143,7 @@ export function CustomerForm({
       }
       dishConnFeeAmount = dishConnFee.trim() === "" ? 0 : parseBnAmount(dishConnFee);
       if (!Number.isFinite(dishConnFeeAmount) || dishConnFeeAmount < 0) {
-        setError("ডিশ লাইনের সঠিক সংযোগ ফি লিখুন — না থাকলে ঘরটা খালি রাখুন");
+        setError("ডিশ লাইনের সঠিক সংযোগ ফি লিখুন");
         return;
       }
     }
@@ -156,8 +153,8 @@ export function CustomerForm({
       const blocked = serviceRemovalBlock(initial, payments, { wifi: hasWifi, dish: hasDish });
       if (blocked) {
         setError(
-          `${SERVICE_LABEL[blocked]} সরানো যাবে না — এই সার্ভিসের বিলের হিসাব আছে। ` +
-            "সরাতে চাইলে আগে কার্ড থেকে সব মাসের টিক তুলুন।",
+          `${SERVICE_LABEL[blocked]} সরানো যাবে না — বিলের হিসাব আছে। ` +
+            "আগে কার্ড থেকে সব টিক তুলুন।",
         );
         return;
       }
@@ -228,7 +225,7 @@ export function CustomerForm({
         onSaved(id, services);
       }
     } catch {
-      setError("সেভ করা যায়নি, আবার চেষ্টা করুন");
+      setError("সেভ হয়নি, আবার চেষ্টা করুন");
     } finally {
       setBusy(false);
     }
@@ -237,11 +234,9 @@ export function CustomerForm({
   function ServiceCheckbox({
     service,
     checked,
-    feeHint,
   }: {
     service: Service;
     checked: boolean;
-    feeHint: string;
   }) {
     const Icon = service === "wifi" ? WifiIcon : DishIcon;
     return (
@@ -267,12 +262,9 @@ export function CustomerForm({
         >
           <CheckIcon className="w-4.5 h-4.5" />
         </span>
-        <span className="min-w-0">
-          <span className="flex items-center gap-1.5 font-bold leading-tight">
-            <Icon className={`w-5 h-5 shrink-0 ${checked ? "text-[var(--accent)]" : "text-[var(--dim)]"}`} />
-            {SERVICE_LABEL[service]}
-          </span>
-          <span className="block text-xs text-[var(--dim)] mt-0.5">{feeHint}</span>
+        <span className="flex items-center gap-1.5 font-bold leading-tight">
+          <Icon className={`w-5 h-5 shrink-0 ${checked ? "text-[var(--accent)]" : "text-[var(--dim)]"}`} />
+          {SERVICE_LABEL[service]}
         </span>
       </button>
     );
@@ -303,40 +295,29 @@ export function CustomerForm({
             <div>
               <p className="font-semibold block mb-1.5">এই বাড়িতে কী কী আছে?</p>
               <div className="grid grid-cols-2 gap-3" role="group" aria-label="সার্ভিস বাছুন">
-                <ServiceCheckbox
-                  service="wifi"
-                  checked={hasWifi}
-                  feeHint={`মাসে ${bnMoney(SERVICE_FEES.wifi)}`}
-                />
-                <ServiceCheckbox
-                  service="dish"
-                  checked={hasDish}
-                  feeHint={`মাসে ${bnMoney(SERVICE_FEES.dish)}`}
-                />
+                <ServiceCheckbox service="wifi" checked={hasWifi} />
+                <ServiceCheckbox service="dish" checked={hasDish} />
               </div>
-              <p className="text-xs text-[var(--dim)] mt-1.5">
-                যেটা যেটা আছে টিক দিন — দুটোই থাকতে পারে, প্রতিটার আলাদা কার্ড আর বিল হবে।
-              </p>
             </div>
 
             <Field id="f-name" label="কাস্টমারের নাম *">
-              <input id="f-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="যেমন: করিম উদ্দিন" className="field" />
+              <input id="f-name" value={name} onChange={(e) => setName(e.target.value)} className="field" />
             </Field>
             <Field id="f-father" label="পিতা/স্বামী">
-              <input id="f-father" value={fatherOrHusband} onChange={(e) => setFatherOrHusband(e.target.value)} placeholder="সদস্য কার্ডের মতো" className="field" />
+              <input id="f-father" value={fatherOrHusband} onChange={(e) => setFatherOrHusband(e.target.value)} className="field" />
             </Field>
             <Field id="f-mobile" label="মোবাইল নম্বর *">
               <input id="f-mobile" value={mobile} onChange={(e) => setMobile(e.target.value)} inputMode="tel" placeholder="01XXXXXXXXX" className="field" />
             </Field>
             <Field id="f-address" label="ঠিকানা *">
-              <input id="f-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="বাড়ি / রাস্তা" className="field" />
+              <input id="f-address" value={address} onChange={(e) => setAddress(e.target.value)} className="field" />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field id="f-gram" label="গ্রাম *">
-                <input id="f-gram" value={gram} onChange={(e) => setGram(e.target.value)} placeholder="গ্রামের নাম" className="field" />
+                <input id="f-gram" value={gram} onChange={(e) => setGram(e.target.value)} className="field" />
               </Field>
               <Field id="f-para" label="পাড়া *">
-                <input id="f-para" value={para} onChange={(e) => setPara(e.target.value)} placeholder="পাড়ার নাম" className="field" />
+                <input id="f-para" value={para} onChange={(e) => setPara(e.target.value)} className="field" />
               </Field>
             </div>
             <Field id="f-reference" label="পরিচিতি">
@@ -350,13 +331,12 @@ export function CustomerForm({
                   WiFi লাইন
                 </p>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field id="f-wifi-date" label="লাইন দেওয়ার তারিখ *" hint="১২ মাসের কার্ড এই তারিখ থেকেই শুরু হবে।">
+                  <Field id="f-wifi-date" label="লাইন দেওয়ার তারিখ *">
                     <input id="f-wifi-date" type="date" value={wifiDate} onChange={(e) => setWifiDate(e.target.value)} className="field" />
                   </Field>
                   <Field
                     id="f-wifi-fee"
                     label="মাসিক বিল (টাকা) *"
-                    hint={`ওয়াইফাই সবার জন্য ${bnMoney(SERVICE_FEES.wifi)}।`}
                   >
                     <input
                       id="f-wifi-fee"
@@ -372,7 +352,6 @@ export function CustomerForm({
                   <Field
                     id="f-wifi-connfee"
                     label="সংযোগ ফি (টাকা)"
-                    hint="অফেরত যোগ্য একবারের ফি। না থাকলে খালি রাখুন।"
                   >
                     <input
                       id="f-wifi-connfee"
@@ -380,12 +359,12 @@ export function CustomerForm({
                       onChange={(e) => setWifiConnFee(e.target.value)}
                       inputMode="numeric"
                       aria-label="WiFi সংযোগ ফি টাকায়"
-                      placeholder="যেমন: ১০০০"
+                     
                       className="field"
                     />
                   </Field>
-                  <Field id="f-pkg" label="প্যাকেজ / স্পিড (মনে রাখার জন্য)">
-                    <input id="f-pkg" value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder="যেমন: 10 Mbps" className="field" />
+                  <Field id="f-pkg" label="প্যাকেজ / স্পিড">
+                    <input id="f-pkg" value={packageName} onChange={(e) => setPackageName(e.target.value)} className="field" />
                   </Field>
                 </div>
                 <p className="font-bold pt-1 flex items-center gap-2">
@@ -400,7 +379,7 @@ export function CustomerForm({
                     <input id="f-wifipass" value={wifiPassword} onChange={(e) => setWifiPassword(e.target.value)} className="field" />
                   </Field>
                   <Field id="f-brand" label="রাউটারের কোম্পানি">
-                    <input id="f-brand" value={routerBrand} onChange={(e) => setRouterBrand(e.target.value)} placeholder="TP-Link / Tenda / Cudy" className="field" />
+                    <input id="f-brand" value={routerBrand} onChange={(e) => setRouterBrand(e.target.value)} className="field" />
                   </Field>
                   <Field id="f-model" label="মডেল">
                     <input id="f-model" value={routerModel} onChange={(e) => setRouterModel(e.target.value)} className="field" />
@@ -428,13 +407,12 @@ export function CustomerForm({
                   ডিশ লাইন
                 </p>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field id="f-dish-date" label="লাইন দেওয়ার তারিখ *" hint="১২ মাসের কার্ড এই তারিখ থেকেই শুরু হবে।">
+                  <Field id="f-dish-date" label="লাইন দেওয়ার তারিখ *">
                     <input id="f-dish-date" type="date" value={dishDate} onChange={(e) => setDishDate(e.target.value)} className="field" />
                   </Field>
                   <Field
                     id="f-dish-fee"
                     label="মাসিক বিল (টাকা) *"
-                    hint={`ডিশ লাইন সবার জন্য ${bnMoney(SERVICE_FEES.dish)}।`}
                   >
                     <input
                       id="f-dish-fee"
@@ -449,7 +427,6 @@ export function CustomerForm({
                 <Field
                   id="f-dish-connfee"
                   label="সংযোগ ফি (টাকা)"
-                  hint="অফেরত যোগ্য একবারের ফি। না থাকলে খালি রাখুন।"
                 >
                   <input
                     id="f-dish-connfee"
@@ -457,7 +434,7 @@ export function CustomerForm({
                     onChange={(e) => setDishConnFee(e.target.value)}
                     inputMode="numeric"
                     aria-label="ডিশ লাইন সংযোগ ফি টাকায়"
-                    placeholder="যেমন: ৫০০"
+                   
                     className="field"
                   />
                 </Field>

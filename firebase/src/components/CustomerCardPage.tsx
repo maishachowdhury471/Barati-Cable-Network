@@ -144,7 +144,7 @@ export function CustomerCardPage({
     if (!c || payCycle == null || payBusy) return;
     const amount = parseBnAmount(payAmount);
     if (!Number.isFinite(amount) || amount <= 0) {
-      setPayError("কত টাকা নিলেন, অঙ্কটা লিখুন");
+      setPayError("টাকার অঙ্ক লিখুন");
       return;
     }
     if (!Number.isInteger(amount)) {
@@ -287,7 +287,7 @@ export function CustomerCardPage({
                   {block && block.connectionFee > 0 && (
                     <div>
                       <dt className="text-sm text-[var(--dim)]">
-                        সংযোগ ফি{hasBoth ? ` (${serviceLabel})` : ""} (অফেরত যোগ্য)
+                        সংযোগ ফি{hasBoth ? ` (${serviceLabel})` : ""}
                       </dt>
                       <dd className="font-semibold">{bnMoney(block.connectionFee)}</dd>
                     </div>
@@ -329,7 +329,7 @@ export function CustomerCardPage({
                       ? `এখন ${cycleLabel(currentCycle)} চলছে`
                       : currentCycle === 0
                         ? "লাইন এখনো শুরু হয়নি"
-                        : "১২ মাসের কার্ড শেষ হয়ে গেছে"}
+                        : "১২ মাসের কার্ড শেষ"}
                     <span className="block">
                       পুরো দেওয়া: {bnNum(fullyPaidCount)}/১২ মাস (মোট {bnMoney(totalPaid)})
                     </span>
@@ -364,11 +364,8 @@ export function CustomerCardPage({
                           className="btn-soft"
                         >
                           <ExternalIcon className="w-5 h-5 text-[var(--accent)]" />
-                          রাউটারে ঢুকুন — IP লিখতে হবে না
+                          রাউটারে ঢুকুন
                         </a>
-                        <span className="block text-xs text-[var(--dim)] mt-1.5">
-                          শুধু ওই বাড়ির ওয়াইফাইয়ে যুক্ত থাকলে খুলবে।
-                        </span>
                       </p>
                     )}
                   </div>
@@ -385,9 +382,6 @@ export function CustomerCardPage({
                 <CalendarIcon className="w-5.5 h-5.5 text-[var(--accent)]" />
                 ১২ মাসের কার্ড{hasBoth ? ` — ${serviceLabel}` : ""}
               </h2>
-              <p className="text-sm text-[var(--dim)] mt-1.5 leading-relaxed">
-                যে মাসের বিল পেয়েছেন সেই সারিতে চাপ দিন — পুরোটা ({bnMoney(monthlyFee)}) বা আংশিক, অঙ্ক বসিয়ে নিতে পারবেন। আংশিক দিলে বাকিটা বকেয়া কলামে থেকে যাবে, পরে আবার দিলে যোগ হবে।
-              </p>
 
               <div className="card !rounded-3xl overflow-hidden mt-3">
                 <div
@@ -498,13 +492,7 @@ export function CustomerCardPage({
                 </div>
               </div>
               <p className="text-xs text-[var(--dim)] mt-2">
-                বকেয়ার মোট শুধু শুরু হয়ে যাওয়া মাসগুলোর — সামনের মাস ধরা হয়নি।
-              </p>
-            </section>
-
-            <section className="rounded-3xl bg-[var(--surface2)] p-5 text-sm leading-relaxed">
-              <p>
-                এই সদস্য কার্ডটাই আগে কাগজে থাকত — কাস্টমারের কাছেও একটা, মালিকের কাছেও একটা। এখন দুটোই এই এক ডিজিটাল কার্ডে: এখানে টাকা নিলেই হিসাব থেকে যাবে, আলাদা খাতায় লিখতে হবে না। আংশিক টাকা দিলে বাকিটা বকেয়া কলামে থাকবে।
+                শুধু শুরু হওয়া মাসের বকেয়া
               </p>
             </section>
 
@@ -594,7 +582,7 @@ export function CustomerCardPage({
                 <div className="space-y-4 mt-4">
                   <div>
                     <label htmlFor="pay-amount" className="font-semibold block mb-1.5">
-                      কত টাকা নিলেন? (টাকা)
+                      কত টাকা নিলেন?
                     </label>
                     <input
                       id="pay-amount"
@@ -604,19 +592,16 @@ export function CustomerCardPage({
                       aria-label="নেওয়া টাকার অঙ্ক"
                       className="field text-lg font-bold"
                     />
-                    <p className="text-xs text-[var(--dim)] mt-1">
-                      বাকি আছে {bnMoney(sheetRemaining)} — এর বেশি নেওয়া যাবে না। আংশিক নিলে বাকিটা বকেয়া থাকবে, পরে আবার দিলে যোগ হবে।
-                    </p>
                   </div>
                   <div>
                     <label htmlFor="pay-method" className="font-semibold block mb-1.5">
-                      টাকা নেওয়ার মাধ্যম
+                      মাধ্যম
                     </label>
                     <select
                       id="pay-method"
                       value={method}
                       onChange={(e) => setMethod(e.target.value)}
-                      aria-label="টাকা নেওয়ার মাধ্যম"
+                      aria-label="মাধ্যম"
                       className="field font-semibold"
                     >
                       <option value="নগদ">নগদ</option>

@@ -34,17 +34,13 @@ export function RoutersTab({
         label="রাউটার খুঁজুন"
         value={search}
         onChange={setSearch}
-        placeholder="WiFi নাম, রাউটার বা কাস্টমার খুঁজুন…"
+        placeholder="WiFi নাম / রাউটার / কাস্টমার"
       />
-      <p className="text-sm text-[var(--dim)] leading-relaxed px-1">
-        রাউটারে ঢুকতে ব্রাউজারে রাউটার IP লিখুন (যেমন 192.168.0.1)। এখান থেকে প্রত্যেক কাস্টমারের রাউটারের সব তথ্য এক জায়গায় পাবেন, আর লাইন চালু/বন্ধও করা যাবে।
-      </p>
 
       {list.length === 0 && (
         <EmptyState
           icon={<RouterIcon className="w-7 h-7" />}
           title="কোনো রাউটারের তথ্য নেই"
-          hint="কাস্টমার যোগ করার সময় রাউটারের তথ্য দিলে এখানে দেখা যাবে।"
         />
       )}
 
@@ -62,7 +58,7 @@ export function RoutersTab({
                     <span className="text-sm font-normal text-[var(--dim)]">— {c.name}</span>
                   </span>
                   <span className="block text-sm text-[var(--dim)] mt-1 leading-relaxed">
-                    {[c.wifi?.routerBrand, c.wifi?.routerModel].filter(Boolean).join(" ") || "রাউটারের মডেল দেওয়া হয়নি"}
+                    {[c.wifi?.routerBrand, c.wifi?.routerModel].filter(Boolean).join(" ") || "মডেল দেওয়া হয়নি"}
                     {c.wifi?.routerIp ? ` • IP: ${c.wifi?.routerIp}` : ""}
                     {c.wifi?.pppoeUser ? ` • PPPoE: ${c.wifi?.pppoeUser}` : ""}
                     {c.wifi?.onuInfo ? ` • ONU: ${c.wifi?.onuInfo}` : ""}
@@ -83,7 +79,7 @@ export function RoutersTab({
                   রাউটারে ঢুকুন
                 </a>
               ) : (
-                <span className="text-sm text-[var(--dim)]">রাউটার IP দেওয়া হয়নি</span>
+                <span className="text-sm text-[var(--dim)]">IP দেওয়া হয়নি</span>
               )}
               <LineToggle status={c.lineStatus} customerId={c.id} service="wifi" />
             </div>

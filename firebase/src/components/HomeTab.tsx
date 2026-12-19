@@ -102,7 +102,7 @@ export function HomeTab({
         onChange={onQueryChange}
         onSubmit={onSearchSubmit}
         onFilter={onSearchSubmit}
-        placeholder="নাম, মোবাইল, গ্রাম বা পাড়া দিয়ে খুঁজুন…"
+        placeholder="নাম / মোবাইল / গ্রাম / পাড়া"
       />
 
       {/* Hero summary banner */}
@@ -111,14 +111,14 @@ export function HomeTab({
         <div className="relative">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold">
             <SectionIcon className="w-4 h-4" />
-            {sectionLabel} section • মোট লাইন {bnNum(totalCustomers)}টি
+            {sectionLabel} • মোট লাইন {bnNum(totalCustomers)}
           </p>
-          <p className="text-base text-white/85 mt-3">{sectionLabel} — চলতি মাসে আদায় হয়েছে</p>
+          <p className="text-base text-white/85 mt-3">চলতি মাসে আদায়</p>
           <p className="text-4xl font-bold mt-1 leading-tight">{bnMoney(collectedCurrentCycle)}</p>
           <p className="text-sm text-white/85 mt-1.5">
-            {bnNum(paidCurrentCount)} জন পুরো বিল দিয়েছেন
-            {partialCurrentCount > 0 ? ` • ${bnNum(partialCurrentCount)} জন আংশিক` : ""}
-            {" • "}মোট আদায় (সব মাস) {bnMoney(totalCollectedAll)}
+            {bnNum(paidCurrentCount)} জন পুরো
+            {partialCurrentCount > 0 ? `, ${bnNum(partialCurrentCount)} জন আংশিক` : ""}
+            {" • "}মোট আদায় {bnMoney(totalCollectedAll)}
           </p>
 
           <div className="mt-4" aria-hidden="true">
@@ -132,11 +132,8 @@ export function HomeTab({
           <p className="font-bold text-lg mt-3">
             বাকি আছে: {bnNum(dueViews.length)} জন — {bnMoney(dueAmount)}
           </p>
-          <p className="text-sm text-white/80 mt-0.5">
-            প্রত্যেকের চলতি মাস তার লাইন দেওয়ার তারিখ ধরে গোনা হয়।
-          </p>
           <p className="mt-3 rounded-2xl bg-white/10 px-3.5 py-2.5 text-sm leading-relaxed">
-            দুই section মিলিয়ে চলতি মাসে সংগ্রহ <strong>{bnMoney(combined.collectedCurrentCycle)}</strong>
+            WiFi + ডিশ মিলিয়ে: সংগ্রহ <strong>{bnMoney(combined.collectedCurrentCycle)}</strong>
             {" • "}বকেয়া <strong>{bnNum(combined.dueViews.length)} জন — {bnMoney(combined.dueAmount)}</strong>
           </p>
 
@@ -163,8 +160,7 @@ export function HomeTab({
 
       {/* Quick actions */}
       <section aria-label="দ্রুত কাজ">
-        <SectionHeader title="দ্রুত কাজ" actionLabel="সব কাস্টমার" onAction={() => onGoCustomers("all")} />
-        <div className="grid grid-cols-4 gap-3 mt-3">
+        <div className="grid grid-cols-4 gap-3">
           {quickActions.map(({ label, Icon, onTap }) => (
             <button
               key={label}
@@ -181,19 +177,12 @@ export function HomeTab({
 
       {/* Due customers */}
       <section aria-label="যাদের বিল বাকি">
-        <SectionHeader title={`${sectionLabel} — যাদের চলতি মাসের বিল বাকি`} actionLabel="সব দেখুন" onAction={onGoKhata} />
+        <SectionHeader title="চলতি মাসের বিল বাকি" actionLabel="সব দেখুন" onAction={onGoKhata} />
         {dueViews.length === 0 ? (
           <div className="mt-3">
             <EmptyState
               icon={<CheckCircleIcon className="w-7 h-7" />}
               title="কারো বিল বাকি নেই"
-              hint={
-                totalCustomers === 0
-                  ? isWifi
-                    ? "ওয়াইফাই কাস্টমার যোগ করলে এখানে হিসাব দেখা যাবে।"
-                    : "ডিশ লাইন কাস্টমার যোগ করলে এখানে হিসাব দেখা যাবে।"
-                  : "এই section-এর সবার চলতি মাসের বিল দেওয়া হয়ে গেছে।"
-              }
             />
           </div>
         ) : (
@@ -216,17 +205,6 @@ export function HomeTab({
             <span className="text-xs text-[var(--dim)] leading-tight">{label}</span>
           </div>
         ))}
-      </section>
-
-      {/* How the 12-month card is counted */}
-      <section className="rounded-3xl bg-[var(--surface2)] p-5 text-sm leading-relaxed">
-        <p className="font-bold text-base flex items-center gap-2">
-          <CalendarIcon className="w-5 h-5 text-[var(--accent)]" />
-          কার্ড কীভাবে গোনা হয়?
-        </p>
-        <p className="mt-1.5">
-          যেদিন লাইন দেওয়া হবে, সেদিন থেকে ১২ মাস। যেমন ১০ নভেম্বর লাইন দিলে ১ম মাস ১০ নভেম্বর – ৯ ডিসেম্বর, ২য় মাস ১০ ডিসেম্বর – ৯ জানুয়ারি। হিসাব আসল ক্যালেন্ডার ধরে — ৩০ দিনের মাস, ৩১ দিনের মাস, ফেব্রুয়ারির ২৮/২৯ দিন সব ঠিক থাকে। ৩১ তারিখে লাইন দিলে ফেব্রুয়ারিতে মাস শুরু হবে মাসের শেষ দিনে (২৮/২৯), তারপর আবার ৩১ তারিখে ফিরবে।
-        </p>
       </section>
     </div>
   );
