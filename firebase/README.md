@@ -16,6 +16,18 @@ Live app: https://bcn-barati-cable-network.web.app
   both sections as separate records.
 - Flat monthly fee per section: **WiFi 500 BDT/month**, **dish line
   150 BDT/month** (editable per customer in the form if ever needed).
+- **Partial payments are allowed**, like the printed member card's
+  নগদ (cash) / বকেয়া (due) columns: a month can be paid in part, the
+  remainder stays due, and later payments top the same month up. A month
+  counts as paid only when the total reaches the monthly fee; every due
+  total counts only the remaining amount, and collection totals count the
+  actual money received. Overpaying a month is blocked in the UI and capped
+  in the data layer.
+- Each customer record mirrors the printed **member card (সদস্য কার্ড)**:
+  name, father/husband (পিতা/স্বামী), mobile, address, village, para,
+  reference (পরিচিতি), and an optional one-time **non-refundable connection
+  fee** (সংযোগ ফি) written per customer. The card header carries the
+  proprietor's name and mobile numbers, as printed.
 - The 12-month card starts **on the day the line is given**, not in January.
 - Billing periods follow the real calendar (30/31-day months, February 28/29).
   Periods are anchored to the connection day: a line given on 10 November has
@@ -34,15 +46,25 @@ Live app: https://bcn-barati-cable-network.web.app
   actions, due-customer cards and summary, plus one combined line with both
   sections' collection and dues. Each customer's "current month" is counted
   from their own connection date.
-- **Customers** — search by name, mobile, village (গ্রাম) or para (পাড়া);
-  filters for due / paid / line on / line off; separate village and para
-  dropdown filters. Every card carries a WiFi / ডিশ লাইন badge and the
-  customer's own monthly fee.
-- **12-month card** — one digital card per customer. Tap a month to mark the
-  bill paid (500 BDT WiFi / 150 BDT dish, with payment method: cash, bKash or
-  bank); tap again to untick. Every month shows its exact start and end dates.
-- **Khata (ledger)** — due list sorted by period end date, plus recent
-  collections, scoped to the active section.
+- **Customers** — search by name, father/husband, reference, mobile, village
+  (গ্রাম) or para (পাড়া); filters for due / paid / line on / line off;
+  separate village and para dropdown filters. Every card carries a WiFi /
+  ডিশ লাইন badge and the customer's own monthly fee; a partially paid
+  current month shows as "আংশিক বাকি" with the remaining amount.
+- **Member card (সদস্য কার্ড)** — one digital card per customer, presented like
+  the printed card: network name, proprietor and mobile numbers in the header,
+  the customer's card fields (father/husband, address, village/para,
+  reference, connection fee), then the 12-month table in the printed card's
+  columns — মাস (month, anchored cycle range) | তারিখ (paid date) | ভাড়া
+  (rent) | নগদ (cash paid) | বকেয়া (due remaining) — with a totals row.
+  Tap a month to record money: full amount by default, or a partial amount
+  (Bangla digits accepted, capped at the remaining balance) with payment
+  method (cash, bKash or bank). Tapping a partially paid month tops it up;
+  unticking removes the month's payment after a confirmation. Every month
+  shows its exact start and end dates.
+- **Khata (ledger)** — due list sorted by period end date (remaining amounts,
+  partial payments marked), plus recent collections, scoped to the active
+  section.
 - **Routers** (WiFi section only) — WiFi name and password, brand/model, IP,
   PPPoE and ONU details in one place, line on/off switch, and an "open router"
   button that opens the router IP in the browser (works while connected to
@@ -81,7 +103,7 @@ src/
     CustomersTab.tsx       Search, filters, customer cards
     KhataTab.tsx           Due list and recent collections
     RoutersTab.tsx         Router details and open-router action
-    CustomerCardPage.tsx   Customer profile + 12-month billing card
+    CustomerCardPage.tsx   Member card (সদস্য কার্ড) + 12-month payment table
     CustomerForm.tsx       Add / edit customer sheet
   lib/
     store.ts               Firestore data layer (customers, payments)
@@ -101,14 +123,19 @@ firebase.json              Hosting configuration (serves dist/)
 
 Firestore collections:
 
-- `customers` — service (`wifi` or `dish`), monthly fee, name, mobile,
-  address, village, para, package, connection date, line status, router
-  brand/model/IP, WiFi name/password, PPPoE credentials, ONU info, notes,
-  created timestamp. Older documents without `service` / `monthlyFee` are
-  read as WiFi at 500 BDT, so existing data needs no migration.
-- `payments` — one document per paid month with a deterministic ID
+- `customers` — service (`wifi` or `dish`), monthly fee, name,
+  father/husband, mobile, address, village, para, reference, connection fee,
+  package, connection date, line status, router brand/model/IP, WiFi
+  name/password, PPPoE credentials, ONU info, notes, created timestamp.
+  Older documents without `service` / `monthlyFee` are read as WiFi at
+  500 BDT, and missing member-card fields read as empty / 0, so existing
+  data needs no migration and is never rewritten.
+- `payments` — one document per month with a deterministic ID
   (`<customerId>_<cycleIndex>`), so the same month can never be ticked twice,
-  even offline. Amount, paid date, method and period dates are stored.
+  even offline. `amount` is the **total paid so far for that cycle**: equal
+  to the monthly fee means fully paid, less means partially paid with the
+  remainder due; top-ups add to the same document. Paid date, method and
+  period dates are stored (date/method from the latest payment).
 
 Reads are kept minimal: customers and payments are subscribed once after
 login, and every screen computes from that local data.

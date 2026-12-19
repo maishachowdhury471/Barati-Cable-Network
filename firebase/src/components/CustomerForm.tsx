@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { bnMoney } from "../lib/bangla";
+import { bnMoney, parseBnAmount } from "../lib/bangla";
 import {
   SERVICE_FEES,
   addCustomer,
@@ -49,10 +49,15 @@ export function CustomerForm({
     String(initial?.monthlyFee ?? SERVICE_FEES[initial?.service ?? defaultService]),
   );
   const [name, setName] = useState(initial?.name ?? "");
+  const [fatherOrHusband, setFatherOrHusband] = useState(initial?.fatherOrHusband ?? "");
   const [mobile, setMobile] = useState(initial?.mobile ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
   const [gram, setGram] = useState(initial?.gram ?? "");
   const [para, setPara] = useState(initial?.para ?? "");
+  const [reference, setReference] = useState(initial?.reference ?? "");
+  const [connectionFee, setConnectionFee] = useState(
+    initial && initial.connectionFee > 0 ? String(initial.connectionFee) : "",
+  );
   const [packageName, setPackageName] = useState(initial?.packageName ?? "");
   const [connectionDate, setConnectionDate] = useState(initial?.connectionDate ?? today);
   const [routerBrand, setRouterBrand] = useState(initial?.routerBrand ?? "");
@@ -74,11 +79,6 @@ export function CustomerForm({
     setService(next);
   }
 
-  function parsedFee(): number {
-    const english = fee.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
-    return Number(english.trim());
-  }
-
   async function submit() {
     if (!name.trim()) { setError("কাস্টমারের নাম লিখুন"); return; }
     if (mobile.trim().length < 6) { setError("সঠিক মোবাইল নম্বর লিখুন"); return; }
@@ -86,18 +86,27 @@ export function CustomerForm({
     if (!gram.trim()) { setError("গ্রামের নাম লিখুন"); return; }
     if (!para.trim()) { setError("পাড়ার নাম লিখুন"); return; }
     if (!connectionDate) { setError("লাইন দেওয়ার তারিখ দিন — কার্ড এই তারিখ থেকে শুরু হবে"); return; }
-    const monthlyFee = parsedFee();
+    const monthlyFee = parseBnAmount(fee);
     if (!Number.isFinite(monthlyFee) || monthlyFee <= 0) { setError("সঠিক মাসিক বিল লিখুন"); return; }
+    // সংযোগ ফি ঐচ্ছিক — খালি রাখলে নেই (০)।
+    const connectionFeeAmount = connectionFee.trim() === "" ? 0 : parseBnAmount(connectionFee);
+    if (!Number.isFinite(connectionFeeAmount) || connectionFeeAmount < 0) {
+      setError("সঠিক সংযোগ ফি লিখুন — না থাকলে ঘরটা খালি রাখুন");
+      return;
+    }
     setError("");
     setBusy(true);
     const payload: CustomerInput = {
       service,
       monthlyFee,
       name: name.trim(),
+      fatherOrHusband: fatherOrHusband.trim(),
       mobile: mobile.trim(),
       address: address.trim(),
       gram: gram.trim(),
       para: para.trim(),
+      reference: reference.trim(),
+      connectionFee: connectionFeeAmount,
       packageName: packageName.trim(),
       connectionDate: connectionDate || today,
       routerBrand: routerBrand.trim(),
@@ -164,6 +173,9 @@ export function CustomerForm({
             <Field id="f-name" label="কাস্টমারের নাম *">
               <input id="f-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="যেমন: করিম উদ্দিন" className="field" />
             </Field>
+            <Field id="f-father" label="পিতা/স্বামী">
+              <input id="f-father" value={fatherOrHusband} onChange={(e) => setFatherOrHusband(e.target.value)} placeholder="সদস্য কার্ডের মতো" className="field" />
+            </Field>
             <Field id="f-mobile" label="মোবাইল নম্বর *">
               <input id="f-mobile" value={mobile} onChange={(e) => setMobile(e.target.value)} inputMode="tel" placeholder="01XXXXXXXXX" className="field" />
             </Field>
@@ -176,6 +188,26 @@ export function CustomerForm({
               </Field>
               <Field id="f-para" label="পাড়া *">
                 <input id="f-para" value={para} onChange={(e) => setPara(e.target.value)} placeholder="পাড়ার নাম" className="field" />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field id="f-reference" label="পরিচিতি">
+                <input id="f-reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="কে পরিচয় করিয়েছেন" className="field" />
+              </Field>
+              <Field
+                id="f-connfee"
+                label="সংযোগ ফি (টাকা)"
+                hint="অফেরত যোগ্য একবারের ফি। না থাকলে খালি রাখুন।"
+              >
+                <input
+                  id="f-connfee"
+                  value={connectionFee}
+                  onChange={(e) => setConnectionFee(e.target.value)}
+                  inputMode="numeric"
+                  aria-label="সংযোগ ফি টাকায়"
+                  placeholder="যেমন: ১০০০"
+                  className="field"
+                />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">

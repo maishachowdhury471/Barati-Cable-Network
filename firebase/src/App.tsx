@@ -53,6 +53,9 @@ export function App() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
+  // কাস্টমার কার্ডে বিল নেওয়ার শিট খোলা থাকলে back বোতাম আগে শিটটাই বন্ধ করবে।
+  const [paySheetOpen, setPaySheetOpen] = useState(false);
+  const [paySheetCloseSignal, setPaySheetCloseSignal] = useState(0);
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerFilter, setCustomerFilter] = useState<CustomerFilter>("all");
   // দুটো আলাদা section — ওয়াইফাই আর ডিশ লাইন। শেষ বাছাইটা মনে থাকে।
@@ -81,6 +84,7 @@ export function App() {
       if (disarmExitTrap.current) return;
       if (confirmExit) { setConfirmExit(false); push(); return; }
       if (showForm) { setShowForm(false); setEditing(null); push(); return; }
+      if (paySheetOpen) { setPaySheetCloseSignal((n) => n + 1); push(); return; }
       if (selectedId != null) { setSelectedId(null); push(); return; }
       if (tab !== "home") { setTab("home"); push(); return; }
       setConfirmExit(true);
@@ -88,7 +92,7 @@ export function App() {
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [user, confirmExit, showForm, selectedId, tab]);
+  }, [user, confirmExit, showForm, paySheetOpen, selectedId, tab]);
 
   // Subscribe once after login; every tab then computes from this local
   // data, so taps never trigger fresh Firestore reads.
@@ -152,6 +156,8 @@ export function App() {
           today={today}
           onBack={() => setSelectedId(null)}
           onEdit={(c) => { setEditing(c); setShowForm(true); }}
+          onPaySheetOpenChange={setPaySheetOpen}
+          paySheetCloseSignal={paySheetCloseSignal}
         />
         {showForm && (
           <CustomerForm

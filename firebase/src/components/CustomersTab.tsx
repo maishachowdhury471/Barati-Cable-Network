@@ -51,6 +51,8 @@ export function CustomersTab({
       out = out.filter(
         (c) =>
           c.name.toLowerCase().includes(q) ||
+          c.fatherOrHusband.toLowerCase().includes(q) ||
+          c.reference.toLowerCase().includes(q) ||
           c.mobile.includes(q) ||
           c.address.toLowerCase().includes(q) ||
           c.gram.toLowerCase().includes(q) ||
@@ -196,7 +198,15 @@ function CustomerCard({ customer: c, onOpen }: { customer: CustomerView; onOpen:
           <span className="flex flex-col items-end gap-1.5 shrink-0">
             <StatusChip
               paid={c.paidCurrentCycle}
-              label={inCycle ? (c.paidCurrentCycle ? "বিল দেওয়া" : "বিল বাকি") : `${bnNum(c.paidCyclesCount)}/১২ মাস দেওয়া`}
+              label={
+                inCycle
+                  ? c.paidCurrentCycle
+                    ? "বিল দেওয়া"
+                    : c.partialCurrentCycle
+                      ? "আংশিক বাকি"
+                      : "বিল বাকি"
+                  : `${bnNum(c.paidCyclesCount)}/১২ মাস দেওয়া`
+              }
             />
             <ServiceBadge service={c.service} />
           </span>
@@ -207,12 +217,18 @@ function CustomerCard({ customer: c, onOpen }: { customer: CustomerView; onOpen:
           {c.service === "wifi" ? (
             <>
               <WifiIcon className="w-4.5 h-4.5 shrink-0" />
-              <span className="truncate">{c.wifiName ? `WiFi: ${c.wifiName}` : "WiFi নাম দেওয়া হয়নি"} • বিল {bnMoney(c.monthlyFee)}</span>
+              <span className="truncate">
+                {c.wifiName ? `WiFi: ${c.wifiName}` : "WiFi নাম দেওয়া হয়নি"} • বিল {bnMoney(c.monthlyFee)}
+                {c.partialCurrentCycle ? ` • বাকি ${bnMoney(c.currentDueAmount)}` : ""}
+              </span>
             </>
           ) : (
             <>
               <DishIcon className="w-4.5 h-4.5 shrink-0" />
-              <span className="truncate">ডিশ লাইন • বিল {bnMoney(c.monthlyFee)}</span>
+              <span className="truncate">
+                ডিশ লাইন • বিল {bnMoney(c.monthlyFee)}
+                {c.partialCurrentCycle ? ` • বাকি ${bnMoney(c.currentDueAmount)}` : ""}
+              </span>
             </>
           )}
         </span>

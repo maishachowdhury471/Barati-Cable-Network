@@ -169,6 +169,14 @@ export const CheckCircleIcon = base(
 
 export const CircleIcon = base(<circle cx="12" cy="12" r="9" />);
 
+/** আংশিক দেওয়া মাসের চিহ্ন — অর্ধেক ভরা বৃত্ত। */
+export const HalfCircleIcon = base(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" />
+  </>,
+);
+
 export const XIcon = base(
   <>
     <path d="M6 6l12 12" />

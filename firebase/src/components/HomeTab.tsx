@@ -57,14 +57,16 @@ export function HomeTab({
     totalCustomers,
     lineOn,
     paidCurrentCount,
+    partialCurrentCount,
     dueViews,
     collectedCurrentCycle,
     dueAmount,
     totalCollectedAll,
   } = summary;
 
-  const inCycle = paidCurrentCount + dueViews.length;
-  const collectedPercent = inCycle > 0 ? Math.round((paidCurrentCount / inCycle) * 100) : 0;
+  // অগ্রগতি টাকার হিসাবে — আংশিক আদায়ও এতে ধরা পড়ে।
+  const cycleTotal = collectedCurrentCycle + dueAmount;
+  const collectedPercent = cycleTotal > 0 ? Math.round((collectedCurrentCycle / cycleTotal) * 100) : 0;
 
   const isWifi = section === "wifi";
   const sectionLabel = isWifi ? "ওয়াইফাই" : "ডিশ লাইন";
@@ -114,7 +116,9 @@ export function HomeTab({
           <p className="text-base text-white/85 mt-3">{sectionLabel} — চলতি মাসে আদায় হয়েছে</p>
           <p className="text-4xl font-bold mt-1 leading-tight">{bnMoney(collectedCurrentCycle)}</p>
           <p className="text-sm text-white/85 mt-1.5">
-            {bnNum(paidCurrentCount)} জন বিল দিয়েছেন • মোট আদায় (সব মাস) {bnMoney(totalCollectedAll)}
+            {bnNum(paidCurrentCount)} জন পুরো বিল দিয়েছেন
+            {partialCurrentCount > 0 ? ` • ${bnNum(partialCurrentCount)} জন আংশিক` : ""}
+            {" • "}মোট আদায় (সব মাস) {bnMoney(totalCollectedAll)}
           </p>
 
           <div className="mt-4" aria-hidden="true">
@@ -242,7 +246,7 @@ function DueCard({ customer: c, onOpen }: { customer: CustomerView; onOpen: () =
           <span className="block text-sm text-[var(--dim)] mt-0.5">{bnNum(c.mobile)}</span>
         </span>
         <span className="flex flex-col items-end gap-1.5 shrink-0">
-          <StatusChip paid={false} label="বিল বাকি" />
+          <StatusChip paid={false} label={c.partialCurrentCycle ? "আংশিক বাকি" : "বিল বাকি"} />
           <ServiceBadge service={c.service} />
         </span>
       </span>
@@ -257,7 +261,14 @@ function DueCard({ customer: c, onOpen }: { customer: CustomerView; onOpen: () =
         {cycleLabel(c.currentCycle)}: {bnDateShort(c.currentPeriodStart)} – {bnDateShort(c.currentPeriodEnd)}
       </span>
       <span className="flex items-center justify-between mt-4 pt-3 border-t border-[var(--border)]">
-        <span className="font-bold text-lg">{bnMoney(c.monthlyFee)}</span>
+        <span>
+          <span className="block font-bold text-lg leading-tight">{bnMoney(c.currentDueAmount)} বাকি</span>
+          {c.partialCurrentCycle && (
+            <span className="block text-xs text-[var(--dim)]">
+              দেওয়া {bnNum(c.currentPaidAmount)}/{bnNum(c.monthlyFee)} টাকা
+            </span>
+          )}
+        </span>
         <span className="inline-flex items-center rounded-full bg-[var(--accent)] text-white font-bold px-4 py-2 text-sm">
           কার্ড দেখুন
         </span>

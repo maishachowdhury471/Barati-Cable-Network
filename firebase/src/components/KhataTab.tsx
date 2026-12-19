@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { bnDate, bnDateShort, bnMoney, bnNum, cycleLabel } from "../lib/bangla";
 import type { CustomerView } from "../lib/customerView";
 import type { Payment, Service } from "../lib/store";
-import { BookIcon, CalendarIcon, CardIcon, CheckCircleIcon, ClockIcon } from "./icons";
+import { BookIcon, CalendarIcon, CardIcon, CheckCircleIcon, ClockIcon, HalfCircleIcon } from "./icons";
 import { Avatar, EmptyState, SectionHeader, ServiceBadge } from "./ui";
 
 export function KhataTab({
@@ -26,6 +26,9 @@ export function KhataTab({
         mobile: c.mobile,
         service: c.service,
         monthlyFee: c.monthlyFee,
+        paidAmount: c.currentPaidAmount,
+        dueAmount: c.currentDueAmount,
+        partial: c.partialCurrentCycle,
         currentCycle: c.currentCycle,
         periodStart: c.currentPeriodStart ?? "",
         periodEnd: c.currentPeriodEnd ?? "",
@@ -37,16 +40,22 @@ export function KhataTab({
 
   const recentPayments = useMemo(() => {
     const byId = new Map(views.map((v) => [v.id, v]));
-    return payments.slice(0, 100).map((p) => ({
-      ...p,
-      name: byId.get(p.customerId)?.name ?? "—",
-      mobile: byId.get(p.customerId)?.mobile ?? "",
-      service: byId.get(p.customerId)?.service ?? section,
-    }));
+    return payments.slice(0, 100).map((p) => {
+      const owner = byId.get(p.customerId);
+      return {
+        ...p,
+        name: owner?.name ?? "—",
+        mobile: owner?.mobile ?? "",
+        service: owner?.service ?? section,
+        // মাসিক বিলের কম জমা থাকলে আংশিক আদায়।
+        partial: owner != null && p.amount < owner.monthlyFee,
+        monthlyFee: owner?.monthlyFee ?? p.amount,
+      };
+    });
   }, [payments, views, section]);
 
   const totalCollectedAll = payments.reduce((sum, p) => sum + p.amount, 0);
-  const totalDue = dueRows.reduce((sum, r) => sum + r.monthlyFee, 0);
+  const totalDue = dueRows.reduce((sum, r) => sum + r.dueAmount, 0);
 
   return (
     <div className="space-y-6">
@@ -94,9 +103,14 @@ export function KhataTab({
                     <CalendarIcon className="w-4 h-4 shrink-0" />
                     {bnNum(r.mobile)} • {cycleLabel(r.currentCycle)}: {bnDate(r.periodStart)} – {bnDate(r.periodEnd)}
                   </span>
+                  {r.partial && (
+                    <span className="block text-sm font-semibold text-[var(--amber)] mt-0.5">
+                      আংশিক দেওয়া {bnNum(r.paidAmount)}/{bnNum(r.monthlyFee)} টাকা
+                    </span>
+                  )}
                 </span>
                 <span className="rounded-full bg-[var(--amber-light)] text-[var(--amber)] font-bold px-3 py-1.5 shrink-0">
-                  {bnMoney(r.monthlyFee)} বাকি
+                  {bnMoney(r.dueAmount)} বাকি
                 </span>
               </button>
             ))}
@@ -123,8 +137,12 @@ export function KhataTab({
                 aria-label={`${p.name} এর কার্ড খুলুন`}
                 className="card w-full text-left p-4 flex items-center gap-3 active:scale-[0.99] transition"
               >
-                <span className="w-11 h-11 rounded-full bg-[var(--accent-light)] text-[var(--accent)] flex items-center justify-center shrink-0">
-                  <CheckCircleIcon className="w-6 h-6" />
+                <span className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${
+                  p.partial
+                    ? "bg-[var(--amber-light)] text-[var(--amber)]"
+                    : "bg-[var(--accent-light)] text-[var(--accent)]"
+                }`}>
+                  {p.partial ? <HalfCircleIcon className="w-6 h-6" /> : <CheckCircleIcon className="w-6 h-6" />}
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="flex items-center gap-2">
@@ -135,9 +153,15 @@ export function KhataTab({
                   </span>
                   <span className="block text-sm text-[var(--dim)] mt-0.5">
                     {p.periodStart ? `${bnDateShort(p.periodStart)} – ${bnDateShort(p.periodEnd)}` : ""} • দেওয়া: {bnDate(p.paidDate)} • {p.method}
+                    {p.partial ? ` • বাকি ${bnMoney(p.monthlyFee - p.amount)}` : ""}
                   </span>
                 </span>
-                <span className="font-bold text-[var(--accent)] shrink-0">{bnMoney(p.amount)}</span>
+                <span className="text-right shrink-0">
+                  <span className="block font-bold text-[var(--accent)]">{bnMoney(p.amount)}</span>
+                  {p.partial && (
+                    <span className="block text-xs font-bold text-[var(--amber)]">আংশিক</span>
+                  )}
+                </span>
               </button>
             ))}
           </div>

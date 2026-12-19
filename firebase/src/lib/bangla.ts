@@ -10,6 +10,11 @@ export function bnNum(n: number | string): string {
 export function bnMoney(n: number): string {
   return `${bnNum(n)} টাকা`;
 }
+/** টাকার অঙ্ক পড়া — বাংলা সংখ্যায় লিখলেও চলবে। */
+export function parseBnAmount(text: string): number {
+  const english = text.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+  return Number(english.trim());
+}
 const BN_MONTHS = [
   "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
   "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
