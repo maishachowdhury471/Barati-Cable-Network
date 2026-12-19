@@ -1,41 +1,44 @@
-# বরাটি কেবল নেটওয়ার্ক
+# Barati Cable Network — WiFi Digital Khata
 
-বাড়ি বাড়ি ডিশলাইন ওয়াইফাই দেওয়ার হাতে-লেখা হিসাব ডিজিটাল করার ওয়েব অ্যাপ। পুরো বাংলা ভাষায়।
+A premium, installable web app (PWA) that digitizes the hand-written ledger of a
+village WiFi provider in Bangladesh. The owner keeps every customer's 12-month
+billing card, monthly collection, dues and router details in one place.
 
-## নিয়ম — এগুলো বদলানো যাবে না
+**Live app:** https://bcn-barati-cable-network.web.app
 
-- শুধু ওয়াইফাই কাস্টমার। ডিশলাইন বাদ।
-- সবার বিল একই: **৫০০ টাকা / মাস**।
-- ১২ মাসের কার্ড **যেদিন লাইন দেবে, সেদিন থেকে** গুনবে — জানুয়ারি-ডিসেম্বর না।
-- মাসের হিসাব আসল ক্যালেন্ডার ধরে: ৩০ দিনের মাস, ৩১ দিনের মাস, ফেব্রুয়ারি ২৮ দিন (লিপ ইয়ারে ২৯ দিন)। ৩০ দিন যোগ করে হিসাব করা যাবে না।
-- যেমন ১০ নভেম্বর লাইন দিলে ১ম মাস ১০ নভেম্বর–৯ ডিসেম্বর, ২য় মাস ১০ ডিসেম্বর–৯ জানুয়ারি।
-- ৩১ তারিখে লাইন দিলে ফেব্রুয়ারিতে ওই মাসের শেষ দিনে শেষ হবে, মার্চে আবার ৩১ তারিখে ফিরবে।
+## Business rules (fixed)
 
-## অ্যাপে যা আছে
+- WiFi customers only. Dishline is out of scope.
+- One flat fee for everyone: **500 BDT per month**.
+- The 12-month card starts **on the day the line is given**, not in January.
+- Billing periods follow the real calendar, anchored to the connection day
+  (line given 10 Nov → month 1 = 10 Nov–9 Dec; line given 31 Jan → the February
+  period starts on February's last day, March returns to the 31st).
+- Owner-only login. Customers never log in.
+- Gram (village) and para (neighbourhood) are separate required fields, with
+  search and filters for both.
 
-- হোম: চলতি মাসে কত আদায়, কার বাকি
-- কাস্টমার তালিকা: খোঁজা ও ফিল্টার, শুধু ওয়াইফাই
-- প্রত্যেক কাস্টমারের ১২ মাসের ডিজিটাল কার্ড — ঘরে চাপ দিলেই বিলের টিক পড়ে
-- খাতা: বকেয়া তালিকা আর সাম্প্রতিক আদায়ের হিসাব
-- রাউটারের তথ্য: WiFi নাম-পাসওয়ার্ড, মডেল, IP, PPPoE, ONU — এক জায়গায়
-- লাইন চালু/বন্ধ সুইচ — খাতায় লাইনের অবস্থা বদলায়
+## Repository layout
 
-## সীমাবদ্ধতা — সত্যি করে
+| Path | What it is |
+| --- | --- |
+| `firebase/` | The production PWA — Vite + React + TypeScript + Tailwind, Firebase Auth, Firestore and Hosting. No separate API server. |
+| `client/`, `server/`, `drizzle/` | The Space build of the same app (React + Bun + Drizzle + SQLite), kept in sync with the production version. |
 
-অ্যাপের লাইন চালু/বন্ধ সুইচ এখন খাতায় লাইনের অবস্থা বদলায়। রাউটারে দূর থেকে সত্যি সত্যি
-লাইন বন্ধ করতে MikroTik / রাউটার API সংযোগ লাগবে, সেটা এই সংস্করণে নেই।
+See [`firebase/README.md`](firebase/README.md) for features, tech stack, data
+model, local development and deployment instructions.
 
-## কোড
+## Design
 
-- `client/src/` — React ক্লায়েন্ট (App.tsx-তে কার্ড, খাতা, রাউটার UI)
-- `server/src/` — সার্ভার অ্যাকশন (`actions.ts`) ও স্কিমা (`schema.ts`)
-- `drizzle/` — ডাটাবেস মাইগ্রেশন (customers, payments)
-- `package.json` — Bun প্রজেক্ট
+Premium green/white interface: location-style header with the full name
+**বরাটি কেবল নেটওয়ার্ক**, pill search, gradient hero banner with collection
+summary, quick-action tile grid, premium cards, bottom navigation with an
+active pill, skeleton loading and page transitions everywhere, SVG line icons
+only, dark mode included. The app icon is a six-antenna router in the app's
+green.
 
-এই কোড Muse-এর Space রানটাইমে চলে (`@hatch/space-sdk` ফাইল-নির্ভরতা)।
-বাইরে সাধারণ সার্ভারে চালাতে হলে Space রানটাইমের বদলে নিজের ব্যাকএন্ড লাগবে।
+## Known limitation
 
-## চালানো
-
-Muse-এর ভেতরে অ্যাপটি খুললেই চলবে — আলাদা করে ইনস্টল করতে হয় না।
-কোড বদলাতে চাইলে Muse-কে বললেই সে অ্যাপে বদলে দেবে, তারপর এখানে পুশ করবে।
+The in-app line on/off switch changes the khata record only. Real remote
+line control needs the upstream router/ISP details and API access, which are
+not available yet.
